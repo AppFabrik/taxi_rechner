@@ -337,6 +337,70 @@
     function openWaModal() { document.getElementById('waModal').style.display = 'flex'; }
     function closeWaModal(e) { document.getElementById('waModal').style.display = 'none'; }
 
+    // --- GESETZLICHE FEIERTAGE SACHSEN-ANHALT BERECHNUNG ---
+    function getEasterDate(year) {
+      const a = year % 19;
+      const b = Math.floor(year / 100);
+      const c = year % 100;
+      const d = Math.floor(b / 4);
+      const e = b % 4;
+      const f = Math.floor((b + 8) / 25);
+      const g = Math.floor((b - f + 1) / 3);
+      const h = (19 * a + b - d - g + 15) % 30;
+      const i = Math.floor(c / 4);
+      const k = c % 4;
+      const l = (32 + 2 * e + 2 * i - h - k) % 7;
+      const m = Math.floor((a + 11 * h + 22 * l) / 451);
+      const month = Math.floor((h + l - 7 * m + 114) / 31);
+      const day = ((h + l - 7 * m + 114) % 31) + 1;
+      return new Date(year, month - 1, day);
+    }
+
+    function isPublicHolidaySachsenAnhalt(date) {
+      const year = date.getFullYear();
+      const month = date.getMonth(); // 0-indexed (0 = Januar)
+      const day = date.getDate();
+
+      // Feste Feiertage in Sachsen-Anhalt
+      const fixedHolidays = [
+        { m: 0, d: 1 },   // Neujahr
+        { m: 0, d: 6 },   // Heilige Drei Könige
+        { m: 4, d: 1 },   // Tag der Arbeit
+        { m: 9, d: 3 },   // Tag der Deutschen Einheit
+        { m: 9, d: 31 },  // Reformationstag
+        { m: 11, d: 25 }, // 1. Weihnachtstag
+        { m: 11, d: 26 }  // 2. Weihnachtstag
+      ];
+
+      for (let h of fixedHolidays) {
+        if (month === h.m && day === h.d) return true;
+      }
+
+      // Bewegliche Feiertage (basierend auf Ostern)
+      const easter = getEasterDate(year);
+      
+      const addDays = (d, days) => {
+        const result = new Date(d);
+        result.setDate(result.getDate() + days);
+        return result;
+      };
+
+      const goodFriday = addDays(easter, -2);     // Karfreitag
+      const easterMonday = addDays(easter, 1);     // Ostermontag
+      const ascensionDay = addDays(easter, 39);    // Christi Himmelfahrt
+      const whitMonday = addDays(easter, 50);      // Pfingstmontag
+
+      const variableHolidays = [goodFriday, easterMonday, ascensionDay, whitMonday];
+
+      for (let vh of variableHolidays) {
+        if (vh.getFullYear() === year && vh.getMonth() === month && vh.getDate() === day) {
+          return true;
+        }
+      }
+
+      return false;
+    }
+
     function setupAutocomplete(inp) {
       let currentFocus;
       inp.addEventListener("input", async function(e) {
@@ -379,16 +443,15 @@
     setupAutocomplete(document.getElementById("start"));
     setupAutocomplete(document.getElementById("ziel"));
 
-    // --- ÜBERARBEITETE STANDORTBESTIMMUNG ---
+    // --- STANDORTBESTIMMUNG ---
     async function getGPSLocation() {
       const startInput = document.getElementById('start');
       startInput.value = "Standort wird ermittelt...";
       
       if (navigator.geolocation) {
-        // Optionen hinzugefügt, damit sich die Abfrage auf Smartphones nicht endlos aufhängt
         const options = {
           enableHighAccuracy: true,
-          timeout: 10000, // Maximal 10 Sekunden warten
+          timeout: 10000,
           maximumAge: 0
         };
 
@@ -501,10 +564,14 @@
       try {
         const selectedDate = new Date(dateTime);
         const hour = selectedDate.getHours();
-        const day = selectedDate.getDay();
+        const day = selectedDate.getDay(); // 0 = Sonntag, 6 = Samstag
         
         const isNightTime = hour >= 22 || hour < 6;
-        const isSurchargeTime = isNightTime || day === 0; 
+        const isSunday = day === 0;
+        const isHoliday = isPublicHolidaySachsenAnhalt(selectedDate);
+        
+        // Zuschlagszeit: Nachts (22-06 Uhr) ODER Sonntag ODER gesetzlicher Feiertag in Sachsen-Anhalt
+        const isSurchargeTime = isNightTime || isSunday || isHoliday; 
         
         const betriebshof = { lat: 51.800, lon: 10.950 };
         let startCoords, zielCoords;
@@ -568,7 +635,7 @@
         htmlLines += `<div class="price-row"><span>Strecke (${distanceKm.toFixed(1)} km)</span> <span>${fahrtPreisDisplay.toFixed(2)} €</span></div>`;
         
         if (totalSurcharge > 0) {
-          htmlLines += `<div class="price-row"><span>Nacht-/Feiertagszuschlag</span> <span>${totalSurcharge.toFixed(2)} €</span></div>`;
+          htmlLines += `<div class="price-row"><span>Nacht-/Sonn- u. Feiertagszuschlag</span> <span>${totalSurcharge.toFixed(2)} €</span></div>`;
         }
 
         resultsDiv.innerHTML = `

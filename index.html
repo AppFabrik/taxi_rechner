@@ -2,15 +2,17 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Taxirechner Landkreis Harz</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Taxirechner Harz – Taxi Pfeiffer Blankenburg</title>
+  <meta name="description" content="Unverbindliche Fahrpreisschätzung für Taxifahrten im Landkreis Harz – bereitgestellt von Taxi Pfeiffer Blankenburg.">
+  <meta name="application-name" content="Taxi Pfeiffer">
   
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#005a9e">
-  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon.svg">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Taxi Harz">
+  <meta name="apple-mobile-web-app-title" content="Taxi Pfeiffer">
   <meta name="mobile-web-app-capable" content="yes">
   
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -67,7 +69,7 @@
       color: var(--text-main);
       line-height: 1.6;
       padding: 0; 
-      user-select: none; 
+      user-select: text;
     }
 
     input, textarea {
@@ -107,7 +109,7 @@
       padding: 12px; border-radius: 10px; font-size: 1rem; font-weight: bold; cursor: pointer; margin-bottom: 20px;
       display: flex; justify-content: center; align-items: center; gap: 10px;
     }
-    #rechtliches-container { display: none; margin-bottom: 20px; }
+    #rechtliches-container { display: block; margin-bottom: 20px; }
     .info, .tarife { font-size: 0.9rem; margin: 0 0 15px 0; padding: 15px; border-radius: 12px; }
     .info { background-color: #fff3cd; border: 1px solid #ffe69c; color: #664d03; }
     .tarife { background-color: #f8f9fa; border: 1px solid var(--border-color); }
@@ -118,11 +120,14 @@
     .form-group { margin-bottom: 15px; position: relative; }
     .form-group label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.9rem; }
     .input-wrapper { display: flex; gap: 8px; position: relative; }
-    .form-group input {
+    .form-group input, .form-group select {
       width: 100%; padding: 14px; font-size: 16px; border: 1px solid var(--border-color);
       border-radius: 10px; background-color: var(--input-bg); color: var(--text-main);
     }
-    .form-group input:focus { outline: none; border-color: var(--primary-color); }
+    .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--primary-color); }
+    .form-group select { font-size: 16px; border: 1px solid var(--border-color); border-radius: 10px; background-color: var(--input-bg); color: var(--text-main); }
+    .check-row { display: flex; align-items: flex-start; gap: 10px; margin-top: 8px; color: var(--text-muted); font-size: .9rem; }
+    .check-row input { width: 20px; min-width: 20px; height: 20px; margin-top: 2px; accent-color: var(--primary-color); }
     .btn-gps {
       background: var(--input-bg); border: 1px solid var(--border-color); border-radius: 10px;
       padding: 0 15px; font-size: 1.2rem; cursor: pointer; color: var(--text-main);
@@ -151,6 +156,8 @@
       border-radius: 10px; font-size: 1.1rem; font-weight: bold; cursor: pointer; margin-top: 10px;
     }
 
+    button:disabled { opacity: 0.65; cursor: wait; }
+    input:focus-visible, button:focus-visible { outline: 3px solid var(--primary-color); outline-offset: 2px; }
     .loader-container { display: none; text-align: center; margin: 20px 0; }
     .loader {
       border: 4px solid var(--border-color); border-top: 4px solid var(--primary-color);
@@ -169,6 +176,8 @@
     }
     .result-total-box .price { font-size: 1.8rem; font-weight: bold; color: var(--primary-color); display: block; }
     .result-total-box .hint { font-size: 0.8rem; color: var(--text-muted); }
+    .price-call-link { display:block; padding:10px 12px; border-radius:12px; background:var(--primary-color); color:#fff !important; text-decoration:none; font-size:1.15rem; line-height:1.3; box-shadow:0 5px 14px rgba(7,91,155,.18); }
+    .price-call-link:hover { background:var(--primary-hover); }
 
     #contact-box { display: none; margin-top: 25px; text-align: center; padding: 20px; background-color: var(--input-bg); border-radius: 12px; border: 1px solid var(--border-color); }
     .route-selector { display: flex; background: var(--border-color); border-radius: 10px; padding: 5px; margin-bottom: 20px; gap: 5px; }
@@ -204,8 +213,105 @@
     .modal-content p { margin-bottom: 20px; color: var(--text-main); font-size: 0.95rem; line-height: 1.5; }
 
     #map { height: 350px; margin-top: 25px; border-radius: 12px; border: 1px solid var(--border-color); z-index: 1; }
+    #map.map-unavailable { height: auto; min-height: 0; padding: 12px; color: var(--text-muted); background: var(--input-bg); font-size: .9rem; }
+    .legal-modal-content { max-width: 760px; max-height: 88vh; overflow-y: auto; }
+    .legal-modal-content .info, .legal-modal-content .tarife { margin-bottom: 14px; }
+    .legal-modal-content .tarife ul { padding-left: 0; list-style: none; }
     .footer { text-align: center; margin-top: 30px; font-size: 0.85em; color: var(--text-muted); }
-  </style>
+    .footer a { display: inline-block; margin-top: 8px; color: var(--text-muted); text-decoration: underline; font-size: .82rem; }
+  
+    /* Taxi Pfeiffer – überarbeitetes, einheitliches Erscheinungsbild */
+    :root {
+      --primary-color:#075b9b;
+      --primary-hover:#064777;
+      --bg-color:#edf3f8;
+      --card-bg:#ffffff;
+      --text-main:#172b3d;
+      --text-muted:#647789;
+      --border-color:#dbe5ed;
+      --input-bg:#f7fafc;
+      --radius:20px;
+      --shadow:0 18px 48px rgba(20,54,82,.10);
+    }
+    body { background:linear-gradient(180deg,#eaf2f8 0,#f6f9fc 340px,#edf3f8 100%); color:var(--text-main); }
+    #taxirechner { max-width:760px; padding:22px 18px 34px; }
+    @media(min-width:768px) {
+      body { padding:34px 20px; }
+      #taxirechner { max-width:760px; padding:34px 38px 38px; border:1px solid rgba(255,255,255,.9); }
+    }
+    .header-section {
+      position:relative; overflow:hidden; text-align:left; margin:-22px -18px 26px;
+      padding:30px 22px 25px; border:0; color:#fff;
+      background:linear-gradient(125deg,#063b68 0%,#075b9b 58%,#1687c5 100%);
+      border-radius:0 0 24px 24px;
+    }
+    .header-section::after {
+      content:""; position:absolute; width:210px; height:210px; border:30px solid rgba(255,255,255,.08);
+      border-radius:50%; right:-70px; top:-105px; pointer-events:none;
+    }
+    .header-section::before {
+      content:"FAHRTPREIS-SCHÄTZUNG"; display:inline-block; margin-bottom:10px;
+      padding:5px 10px; border:1px solid rgba(255,255,255,.32); border-radius:99px;
+      color:#e7f5ff; font-size:.68rem; font-weight:800; letter-spacing:.12em;
+    }
+    #taxirechner .header-section h1 { color:#fff; font-size:clamp(1.55rem,5vw,2rem); line-height:1.15; letter-spacing:-.035em; margin:0 0 7px; }
+    .subheading { color:rgba(255,255,255,.84); font-size:.94rem; font-weight:500; }
+    .btn-toggle-info { border:1px solid #cfe0ed; background:#f4f9fd; color:#075b9b; border-radius:13px; padding:13px 15px; margin-bottom:22px; transition:background .2s,transform .2s; }
+    .btn-toggle-info:hover { background:#e8f3fb; transform:translateY(-1px); }
+    .form-group { margin-bottom:19px; }
+    .form-group label { color:#263f54; font-size:.91rem; font-weight:700; margin-bottom:8px; }
+    .form-group input,.form-group select { min-height:51px; padding:13px 15px; border:1px solid #d5e1ea; border-radius:13px; background:#f8fbfd; box-shadow:inset 0 1px 2px rgba(20,54,82,.025); transition:border-color .18s,box-shadow .18s,background .18s; }
+    .form-group input:focus,.form-group select:focus { border-color:#1687c5; background:#fff; box-shadow:0 0 0 4px rgba(22,135,197,.12); }
+    .btn-gps { min-width:52px; border-radius:13px; background:#edf6fc; border-color:#d5e5f0; color:#075b9b; }
+    .check-row { padding:11px 12px; background:#f4f8fb; border:1px solid #e1eaf1; border-radius:12px; }
+    .quick-select-container { padding:13px 14px 5px; background:#f5f9fc; border:1px solid #e2ebf2; border-radius:14px; }
+    .pill { padding:7px 12px; border-radius:99px; background:#fff; border-color:#d9e5ee; color:#35536b; font-weight:600; }
+    .pill:hover { background:#075b9b; color:#fff; }
+    .btn-primary { min-height:56px; margin-top:5px; border-radius:14px; background:linear-gradient(110deg,#075b9b,#087fc0); box-shadow:0 8px 18px rgba(7,91,155,.22); letter-spacing:.01em; transition:transform .18s,box-shadow .18s; }
+    .btn-primary:hover { background:linear-gradient(110deg,#064777,#076da8); transform:translateY(-1px); box-shadow:0 11px 22px rgba(7,91,155,.25); }
+    #results,#contact-box { border:1px solid #dce8f0; border-radius:18px; background:#fff; box-shadow:0 8px 24px rgba(20,54,82,.06); }
+    #results { padding:20px; }
+    #results h3 { color:#075b9b; letter-spacing:-.02em; }
+    .price-row { padding:9px 0; border-bottom:1px solid #edf1f5; }
+    .result-total-box { background:linear-gradient(135deg,#edf7fd,#f6fbff); border:1px solid #b9d9ed; border-radius:15px; }
+    .result-total-box .price { color:#075b9b; font-size:2rem; letter-spacing:-.04em; }
+    .route-selector { background:#edf3f7; border-radius:13px; }
+    .btn-route { border-radius:10px; }
+    .btn-route.active { background:#fff; color:#075b9b; box-shadow:0 2px 8px rgba(20,54,82,.10); }
+    .call-button,.whatsapp-button { min-height:51px; border-radius:13px; }
+    .call-button { background:linear-gradient(110deg,#075b9b,#087fc0); }
+    .whatsapp-button { background:#20b965; }
+    .info-button { border-radius:13px; }
+    #map { overflow:hidden; border-radius:17px; border:1px solid #dbe5ed; box-shadow:0 8px 24px rgba(20,54,82,.06); }
+    .footer { padding-top:12px; }
+    .modal-content { border:1px solid #e2eaf0; border-radius:20px; box-shadow:0 24px 70px rgba(8,31,50,.24); }
+    .modal-close { width:36px; height:36px; border-radius:50%; background:#f0f5f8; }
+    @media(max-width:480px) {
+      #taxirechner { padding-left:16px; padding-right:16px; }
+      .header-section { margin-left:-16px; margin-right:-16px; padding-left:19px; padding-right:19px; }
+      .form-group input,.form-group select { font-size:16px; }
+      #map { height:290px; }
+    }
+
+
+    .wheelchair-card{margin:0 0 20px;border:1px solid #cfe0ed;border-radius:16px;background:#f5faff;overflow:hidden}
+    .wheelchair-toggle{display:flex;align-items:center;gap:12px;padding:15px;cursor:pointer;min-height:72px}
+    .wheelchair-toggle>input{width:21px;height:21px;min-width:21px;accent-color:var(--primary-color)}
+    .wheelchair-icon{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:12px;background:#e1f1fb;color:#075b9b;font-size:1.55rem}
+    .wheelchair-label{display:flex;flex:1;flex-direction:column;line-height:1.35;color:#173b56}
+    .wheelchair-label small{margin-top:3px;color:#647789;font-size:.8rem;font-weight:500}
+    .wheelchair-arrow{font-size:1.25rem;color:#075b9b;transition:transform .2s}
+    .wheelchair-card.is-open .wheelchair-arrow{transform:rotate(180deg)}
+    .wheelchair-options{padding:0 15px 16px;border-top:1px solid #dceaf3}
+    .wheelchair-intro{margin:13px 0;color:#526b7e;font-size:.88rem}
+    .wheelchair-field{margin-bottom:12px}
+    .wheelchair-field small{display:block;color:var(--text-muted);margin-top:5px}
+    .wheelchair-own{margin-top:10px}
+    .wheelchair-fees{display:grid;grid-template-columns:1fr auto;gap:7px 12px;margin-top:14px;padding:12px;background:#fff;border:1px solid #e0ebf2;border-radius:11px;font-size:.82rem;color:#536b7d}
+    .wheelchair-fees strong{color:#173b56;text-align:right}
+    @media(prefers-color-scheme:dark){.wheelchair-card{background:#202d38;border-color:#3a5367}.wheelchair-icon{background:#243e52;color:#8bcfff}.wheelchair-label{color:#e5f1f8}.wheelchair-label small,.wheelchair-intro{color:#b4c3ce}.wheelchair-options{border-color:#3a5367}.wheelchair-fees{background:#26333e;border-color:#40515e;color:#c1ced8}.wheelchair-fees strong{color:#f1f6fa}}
+
+</style>
 </head>
 <body>
   <div id="taxirechner">
@@ -214,32 +320,39 @@
       <div class="subheading">Bereitgestellt von Taxi Pfeiffer Blankenburg</div>
     </div>
 
-    <button type="button" class="btn-toggle-info" id="btn-toggle-info" onclick="toggleRechtliches()">
-      <span>Rechtliches & Tarife anzeigen</span> <span>🔽</span>
+    <button type="button" class="btn-toggle-info" id="btn-toggle-info" onclick="openLegalModal()">
+      <span>Rechtliches & Tarife anzeigen</span> <span>ⓘ</span>
     </button>
 
-    <div id="rechtliches-container">
+    <div class="modal-overlay" id="legalModal" onclick="closeLegalModal(event)" role="dialog" aria-modal="true" aria-labelledby="legalModalTitle">
+      <div class="modal-content legal-modal-content" onclick="event.stopPropagation()">
+        <button type="button" class="modal-close" onclick="closeLegalModal()" aria-label="Fenster schließen">&times;</button>
+        <h2 id="legalModalTitle" style="margin:0 36px 18px 0;">Rechtliches & Tarife</h2>
+        <div id="rechtliches-container">
       <div class="info">
         <h2>⚠️ Wichtiger Hinweis</h2>
         <p>Die errechneten Kilometer und Preise sind nur ca.-Angaben. Bindend ist letztendlich der Preis des Taxameters. Für die Berechnung übernehmen wir <b>keine Gewährleistung!</b></p>
       </div>
       <div class="tarife">
-        <h2>Tarifübersicht (bis zu 4 Personen)</h2>
+        <h2>Tarifübersicht</h2>
         <ul>
-          <li><span>Grundgebühr</span> <b>4,70 €</b></li>
-          <li><span>Kilometer 1 - 5</span> <b>3,90 €/km</b></li>
-          <li><span>Kilometer 6 - 25</span> <b>2,90 €/km</b></li>
-          <li><span>Ab dem 26. Kilometer</span> <b>2,70 €/km</b></li>
-          <li><span>Wartezeit pro Stunde</span> <b>50,00 €</b></li>
-          <li><span>Zuschlag Wochentags (22-06 Uhr) & So./Feiertags <br><small>auf Grundgebühr</small></span> <b style="text-align: right;">+ 1,00 €</b></li>
-          <li><span>Zuschlag Wochentags (22-06 Uhr) & So./Feiertags <br><small>auf Kilometer</small></span> <b style="text-align: right;">+ 0,20 €/km</b></li>
+          <li><span>Grundgebühr</span> <b id="tariff-base">4,70 €</b></li>
+          <li><span>Kilometer 1 - 5</span> <b id="tariff-km-first">3,90 €/km</b></li>
+          <li><span>Kilometer 6 - 25</span> <b id="tariff-km-middle">2,90 €/km</b></li>
+          <li><span>Ab dem 26. Kilometer</span> <b id="tariff-km-long">2,70 €/km</b></li>
+          <li><span>Wartezeit pro Stunde</span> <b id="tariff-wait">50,00 €</b></li>
+          <li><span>Zuschlag Wochentags (22-06 Uhr) & So./Feiertags <br><small>auf Grundgebühr</small></span> <b id="tariff-surcharge-base" style="text-align: right;">+ 1,00 €</b></li>
+          <li><span>Zuschlag Wochentags (22-06 Uhr) & So./Feiertags <br><small>auf Kilometer</small></span> <b id="tariff-surcharge-km" style="text-align: right;">+ 0,20 €/km</b></li>
         </ul>
+        <p id="tariff-note" style="margin-top:10px;font-size:.88rem;color:var(--text-muted);">Die angezeigten Preise sind eine unverbindliche Schätzung. Maßgeblich ist der im Fahrzeug ermittelte Fahrpreis nach dem geltenden Taxitarif.</p>
         <div class="anfahrt-info">
           <strong>Anfahrt zum Besteller:</strong><br>
           Sind weder die Einstiegsstelle noch das Beförderungsziel der Standort (§ 13 Abs. 3) der Taxe (Betriebshof), ist für die Anfahrt zum Besteller ein Entgelt nach dem Kilometertarif zu erheben. Die Anfahrt beginnt mit dem Passieren der Ortstafel des Standortes. Hierauf ist der Fahrgast bereits bei der Bestellung hinzuweisen.
         </div>
+        </div>
       </div>
     </div>
+  </div>
 
     <div class="quick-select-container">
       <div class="quick-select-title" id="history-title" style="display:none;">🕒 Letzte Fahrten</div>
@@ -247,26 +360,72 @@
     </div>
 
     <div class="form-group">
-      <label for="start">Startadresse:</label>
+      <label for="customerName">Ihr Name (optional):</label>
+      <input type="text" id="customerName" name="customerName" placeholder="Wie dürfen wir Sie nennen?" autocomplete="name">
+    </div>
+
+    <div class="form-group">
+      <label for="start">Startadresse (Pflichtfeld):</label>
       <div class="input-wrapper">
-        <input type="text" id="start" placeholder="Wo soll es losgehen?" autocomplete="off" required>
+        <input type="text" id="start" placeholder="Wo soll es losgehen?" autocomplete="street-address" aria-autocomplete="list" required>
         <!-- type="button" hinzugefügt, damit hier kein unsichtbares Formular-Submit ausgelöst wird -->
-        <button type="button" class="btn-gps" onclick="getGPSLocation()" title="Mein Standort">📍</button>
+        <button type="button" class="btn-gps" onclick="getGPSLocation()" title="Mein Standort" aria-label="Aktuellen Standort als Startadresse verwenden">📍</button>
       </div>
     </div>
     
     <div class="form-group">
-      <label for="ziel">Zieladresse:</label>
-      <input type="text" id="ziel" placeholder="Wo möchten Sie hin?" autocomplete="off" required>
+      <label for="ziel">Zieladresse (Pflichtfeld):</label>
+      <input type="text" id="ziel" placeholder="Wo möchten Sie hin?" autocomplete="street-address" aria-autocomplete="list" required>
     </div>
     
     <div class="form-group">
-      <label for="dateTime">Datum und Uhrzeit:</label>
-      <input type="datetime-local" id="dateTime">
+      <label for="dateTime">Datum und Uhrzeit (Pflichtfeld):</label>
+      <input type="datetime-local" id="dateTime" required>
+    </div>
+
+    <div class="form-group">
+      <label for="waitMinutes">Zusätzliche Wartezeit (Minuten, optional):</label>
+      <input type="number" id="waitMinutes" min="0" max="600" step="1" value="0" inputmode="numeric" placeholder="0 Minuten">
+      <small style="display:block;color:var(--text-muted);margin-top:6px;">Nur gewünschte Wartezeit, zum Beispiel bei einem Zwischenstopp. Verkehrsbedingte Verzögerungen sind nicht enthalten.</small>
+    </div>
+
+    <div class="form-group">
+      <label for="passengerCount">Anzahl der Fahrgäste:</label>
+      <select id="passengerCount">
+        <option value="1">1 Person</option><option value="2">2 Personen</option><option value="3">3 Personen</option><option value="4" selected>4 Personen</option><option value="5">5 Personen</option><option value="6">6 Personen</option><option value="7">7 Personen</option><option value="8">8 Personen</option>
+      </select>
+
+    </div>
+
+
+    <div class="wheelchair-card">
+      <label class="wheelchair-toggle" for="wheelchairTaxi">
+        <input type="checkbox" id="wheelchairTaxi" aria-controls="wheelchair-options" aria-expanded="false">
+        <span class="wheelchair-icon" aria-hidden="true">♿</span>
+        <span class="wheelchair-label"><strong>Rollstuhltaxi</strong><small>Fahrt mit Rollstuhl anmelden</small></span>
+        <span class="wheelchair-arrow" aria-hidden="true">⌄</span>
+      </label>
+      <div id="wheelchair-options" class="wheelchair-options" hidden>
+        <p class="wheelchair-intro">Bitte geben Sie an, welche zusätzlichen Leistungen benötigt werden.</p>
+        <div class="form-group wheelchair-field">
+          <label for="wheelchairStairs">Wie viele Treppen müssen überwunden werden?</label>
+          <input type="number" id="wheelchairStairs" min="0" max="30" step="1" value="0" inputmode="numeric">
+          <small>10,00 € je Treppe.</small>
+        </div>
+        <label class="check-row wheelchair-own" for="companyWheelchair">
+          <input type="checkbox" id="companyWheelchair">
+          <span>Der Fahrgast benötigt einen Rollstuhl von Taxi Pfeiffer (+12,00 € einmalig).</span>
+        </label>
+        <div class="wheelchair-fees">
+          <span>Rollstuhltransport</span><strong>10,00 € einmalig</strong>
+          <span>Treppentransport</span><strong>10,00 € je Treppe</strong>
+          <span>Rollstuhl von Taxi Pfeiffer</span><strong>12,00 € einmalig</strong>
+        </div>
+      </div>
     </div>
 
     <!-- Auch hier zur Sicherheit type="button" hinzugefügt -->
-    <button type="button" class="btn-primary" onclick="calculateRoute()">Route & Preis berechnen</button>
+    <button type="button" class="btn-primary" id="calculate-button" onclick="calculateRoute()">Route & Preis berechnen</button>
     
     <div class="loader-container" id="loader"><div class="loader"></div><p style="margin-top:10px; font-size:0.9rem; color:var(--text-muted);">Route wird berechnet...</p></div>
     
@@ -278,7 +437,7 @@
         <button type="button" class="btn-route" id="btn-shortest" onclick="calculateRoute('shortest')">Kürzeste</button>
         <button type="button" class="btn-route" id="btn-eco" onclick="calculateRoute('eco')">Sparsamste</button>
       </div>
-      <p style="margin-bottom: 12px;">Buchen Sie Ihre Fahrt direkt bei <b>Taxi Pfeiffer</b>.</p>
+      <p style="margin-bottom: 12px;">Buchen Sie Ihre Fahrt direkt bei <b id="company-name">Taxi Pfeiffer</b>.</p>
       <button type="button" class="call-button" onclick="window.location.href='tel:03944353291'">📞 Jetzt anrufen</button>
       
       <div style="display: flex; gap: 10px; width: 100%; margin-bottom: 12px;">
@@ -288,7 +447,7 @@
     </div>
 
     <div id="map"></div>
-    <div class="footer">&copy; 2026 Taxi Pfeiffer, Blankenburg</div>
+    <div class="footer">&copy; 2026 Taxi Pfeiffer, Blankenburg<br><a href="./admin.html" rel="nofollow">Zum Adminbereich</a></div>
   </div>
 
   <!-- WhatsApp Info Modal -->
@@ -309,363 +468,218 @@
       });
     }
 
-    const tomtomApiKey = "A2lRfHWgDIYXh9QObZJTvb17TdUG3CNn";
+    const SUPABASE_URL = "https://wvzhyhjkwbkfmurcqmyy.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_DtD2oxlzb6feKFFMEMfqHw_psUATe1K";
+    const TAXI_API_URL = SUPABASE_URL + "/functions/v1/taxi-api";
+    let publicSettings = null;
+    async function callTaxiApi(payload) {
+      const response = await fetchWithTimeout(TAXI_API_URL, 20000, {
+        method: "POST",
+        headers: {"Content-Type":"application/json","apikey":SUPABASE_ANON_KEY,"Authorization":"Bearer "+SUPABASE_ANON_KEY},
+        body: JSON.stringify(payload)
+      });
+      let data;
+      try { data=await response.json(); } catch { throw new Error("Der Server hat keine gültige Antwort geliefert."); }
+      if (!response.ok) throw new Error(data.error || "Die Anfrage konnte nicht verarbeitet werden.");
+      return data;
+    }
+    function euro(value) { return Number(value||0).toLocaleString("de-DE",{style:"currency",currency:"EUR"}); }
+    async function loadPublicConfig() {
+      try {
+        const result=await callTaxiApi({action:"public-config"}); publicSettings=result.settings; const s=publicSettings;
+        const values={"tariff-base":euro(s.base_fare),"tariff-km-first":euro(s.km_rate_first)+"/km","tariff-km-middle":euro(s.km_rate_middle)+"/km","tariff-km-long":euro(s.km_rate_long)+"/km","tariff-wait":euro(s.wait_rate_hour),"tariff-surcharge-base":"+ "+euro(s.surcharge_base),"tariff-surcharge-km":"+ "+euro(s.surcharge_per_km)+"/km"};
+        Object.entries(values).forEach(([id,value])=>{const el=document.getElementById(id);if(el)el.textContent=value;});
+        const note=document.getElementById("tariff-note");if(note)note.textContent=s.tariff_note||"";
+        const company=document.getElementById("company-name");if(company)company.textContent=s.company_name||"Taxi Pfeiffer";
+        const callButton=document.querySelector("#contact-box .call-button");if(callButton){callButton.textContent="📞 Jetzt anrufen · "+s.phone_display;callButton.onclick=()=>{window.location.href="tel:"+s.phone_e164;};}
+        document.querySelectorAll(".whatsapp-button,.modal-content .btn-primary").forEach(button=>{button.onclick=()=>{window.location.href="https://wa.me/"+s.whatsapp_phone+"?text=Hallo";};});
+        
+      } catch(error) { console.error("Einstellungen konnten nicht geladen werden:",error); const note=document.getElementById("tariff-note");if(note)note.textContent="Tarifangaben konnten gerade nicht geladen werden."; }
+    }
     let currentRouteType = 'fastest';
     let routeLayer;
     let cachedStartCoords = null, cachedZielCoords = null;
+    let cachedStartAddress = null, cachedZielAddress = null;
     let lastStartInput = "", lastZielInput = "";
+
+
+    async function fetchWithTimeout(url, timeoutMs = 15000, options = {}) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
 
     const now = new Date();
     now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
     document.getElementById('dateTime').value = now.toISOString().slice(0,16);
 
-    const map = L.map('map').setView([51.833, 10.790], 12);
-    L.tileLayer(`https://api.tomtom.com/map/1/tile/basic/main/{z}/{x}/{y}.png?key=${tomtomApiKey}`, { attribution: '© TomTom' }).addTo(map);
-
-    function toggleRechtliches() {
-      const container = document.getElementById('rechtliches-container');
-      const btn = document.getElementById('btn-toggle-info');
-      if (container.style.display === "none" || container.style.display === "") {
-        container.style.display = "block";
-        btn.innerHTML = "<span>Rechtliches & Tarife ausblenden</span> <span>🔼</span>";
-      } else {
-        container.style.display = "none";
-        btn.innerHTML = "<span>Rechtliches & Tarife anzeigen</span> <span>🔽</span>";
-      }
+    let map = null;
+    if (typeof L !== "undefined" && document.getElementById("map")) {
+      map = L.map("map").setView([51.833, 10.790], 12);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap-Mitwirkende" }).addTo(map);
+    } else {
+      const mapElement = document.getElementById("map");
+      mapElement.classList.add("map-unavailable");
+      mapElement.textContent = "Die Kartenansicht ist gerade nicht verfügbar. Die Routen- und Preisberechnung kann weiterhin genutzt werden.";
+      mapElement.setAttribute("role", "status");
     }
+
+    function openLegalModal() {
+      document.getElementById('legalModal').style.display = 'flex';
+      document.body.style.overflow = 'hidden';
+    }
+    function closeLegalModal(event) {
+      if (event && event.target !== document.getElementById('legalModal')) return;
+      document.getElementById('legalModal').style.display = 'none';
+      document.body.style.overflow = '';
+    }
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        document.getElementById('legalModal').style.display = 'none';
+        document.getElementById('waModal').style.display = 'none';
+        document.body.style.overflow = '';
+      }
+    });
 
     function openWaModal() { document.getElementById('waModal').style.display = 'flex'; }
     function closeWaModal(e) { document.getElementById('waModal').style.display = 'none'; }
 
     // --- GESETZLICHE FEIERTAGE SACHSEN-ANHALT BERECHNUNG ---
-    function getEasterDate(year) {
-      const a = year % 19;
-      const b = Math.floor(year / 100);
-      const c = year % 100;
-      const d = Math.floor(b / 4);
-      const e = b % 4;
-      const f = Math.floor((b + 8) / 25);
-      const g = Math.floor((b - f + 1) / 3);
-      const h = (19 * a + b - d - g + 15) % 30;
-      const i = Math.floor(c / 4);
-      const k = c % 4;
-      const l = (32 + 2 * e + 2 * i - h - k) % 7;
-      const m = Math.floor((a + 11 * h + 22 * l) / 451);
-      const month = Math.floor((h + l - 7 * m + 114) / 31);
-      const day = ((h + l - 7 * m + 114) % 31) + 1;
-      return new Date(year, month - 1, day);
-    }
-
-    function isPublicHolidaySachsenAnhalt(date) {
-      const year = date.getFullYear();
-      const month = date.getMonth(); // 0-indexed (0 = Januar)
-      const day = date.getDate();
-
-      // Feste Feiertage in Sachsen-Anhalt
-      const fixedHolidays = [
-        { m: 0, d: 1 },   // Neujahr
-        { m: 0, d: 6 },   // Heilige Drei Könige
-        { m: 4, d: 1 },   // Tag der Arbeit
-        { m: 9, d: 3 },   // Tag der Deutschen Einheit
-        { m: 9, d: 31 },  // Reformationstag
-        { m: 11, d: 25 }, // 1. Weihnachtstag
-        { m: 11, d: 26 }  // 2. Weihnachtstag
-      ];
-
-      for (let h of fixedHolidays) {
-        if (month === h.m && day === h.d) return true;
-      }
-
-      // Bewegliche Feiertage (basierend auf Ostern)
-      const easter = getEasterDate(year);
-      
-      const addDays = (d, days) => {
-        const result = new Date(d);
-        result.setDate(result.getDate() + days);
-        return result;
-      };
-
-      const goodFriday = addDays(easter, -2);     // Karfreitag
-      const easterMonday = addDays(easter, 1);     // Ostermontag
-      const ascensionDay = addDays(easter, 39);    // Christi Himmelfahrt
-      const whitMonday = addDays(easter, 50);      // Pfingstmontag
-
-      const variableHolidays = [goodFriday, easterMonday, ascensionDay, whitMonday];
-
-      for (let vh of variableHolidays) {
-        if (vh.getFullYear() === year && vh.getMonth() === month && vh.getDate() === day) {
-          return true;
-        }
-      }
-
-      return false;
-    }
-
     function setupAutocomplete(inp) {
-      let currentFocus;
-      inp.addEventListener("input", async function(e) {
-        let a, b, i, val = this.value;
-        closeAllLists();
-        if (!val || val.length < 3) return false;
-        
-        a = document.createElement("DIV");
-        a.setAttribute("id", this.id + "autocomplete-list");
-        a.setAttribute("class", "autocomplete-items");
-        this.parentNode.appendChild(a);
-        
-        try {
-          const res = await fetch(`https://api.tomtom.com/search/2/search/${encodeURIComponent(val)}.json?key=${tomtomApiKey}&countrySet=DE&limit=5`);
-          const data = await res.json();
-          if(data.results) {
-            data.results.forEach(item => {
-              b = document.createElement("DIV");
-              let addressText = item.address.freeformAddress || (item.poi ? item.poi.name + ", " + item.address.municipality : "");
-              if(!addressText) return;
-              b.innerHTML = "<strong>" + addressText.substr(0, val.length) + "</strong>" + addressText.substr(val.length);
-              b.innerHTML += "<input type='hidden' value='" + addressText.replace(/'/g, "&#39;") + "'>";
-              b.addEventListener("click", function(e) {
-                inp.value = this.getElementsByTagName("input")[0].value;
-                closeAllLists();
-              });
-              a.appendChild(b);
+      let requestId=0,debounceTimer;
+      inp.addEventListener("input",function(){
+        const val=this.value.trim(),thisRequest=++requestId;clearTimeout(debounceTimer);closeAllLists();
+        if(!val||val.length<3)return;
+        debounceTimer=setTimeout(async()=>{
+          if(thisRequest!==requestId)return;
+          const list=document.createElement("div");list.id=this.id+"autocomplete-list";list.className="autocomplete-items";list.setAttribute("role","listbox");this.parentNode.appendChild(list);
+          try{
+            const data=await callTaxiApi({action:"suggest",query:val});
+            if(thisRequest!==requestId||this.value.trim()!==val||!list.isConnected)return;
+            (data.results||[]).forEach(item=>{
+              if(!item.address)return;
+              const option=document.createElement("div");option.setAttribute("role","option");option.tabIndex=0;option.textContent=item.address;
+              const selectAddress=()=>{inp.value=item.address;if(inp.id==="start"){cachedStartCoords=null;cachedStartAddress=null;lastStartInput="";}else{cachedZielCoords=null;cachedZielAddress=null;lastZielInput="";}closeAllLists();};
+              option.addEventListener("click",selectAddress);option.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();selectAddress();}});list.appendChild(option);
             });
-          }
-        } catch(err) { console.error(err); }
+          }catch(error){if(thisRequest===requestId)console.warn("Adressvorschläge nicht verfügbar:",error);}
+        },250);
       });
-      function closeAllLists(elmnt) {
-        var x = document.getElementsByClassName("autocomplete-items");
-        for (var i = 0; i < x.length; i++) {
-          if (elmnt != x[i] && elmnt != inp) { x[i].parentNode.removeChild(x[i]); }
-        }
-      }
-      document.addEventListener("click", function (e) { closeAllLists(e.target); });
+      function closeAllLists(except){document.querySelectorAll(".autocomplete-items").forEach(list=>{if(list!==except&&list.parentNode)list.parentNode.removeChild(list);});}
+      document.addEventListener("click",event=>closeAllLists(event.target));
     }
     setupAutocomplete(document.getElementById("start"));
     setupAutocomplete(document.getElementById("ziel"));
 
     // --- STANDORTBESTIMMUNG ---
     async function getGPSLocation() {
-      const startInput = document.getElementById('start');
-      startInput.value = "Standort wird ermittelt...";
-      
-      if (navigator.geolocation) {
-        const options = {
-          enableHighAccuracy: true,
-          timeout: 10000,
-          maximumAge: 0
-        };
+      const startInput=document.getElementById("start");startInput.value="Standort wird ermittelt...";
+      if(!navigator.geolocation){startInput.value="";alert("GPS wird von diesem Browser leider nicht unterstützt.");return;}
+      navigator.geolocation.getCurrentPosition(async position=>{
+        try{const data=await callTaxiApi({action:"reverse",lat:position.coords.latitude,lon:position.coords.longitude});startInput.value=data.address||"";cachedStartCoords=null;cachedStartAddress=null;lastStartInput="";if(!startInput.value)throw new Error("Adresse konnte nicht ermittelt werden.");}
+        catch(error){startInput.value="";alert(error.message||"Standort konnte nicht aufgelöst werden.");}
+      },error=>{startInput.value="";const messages={1:"GPS Zugriff verweigert. Bitte erteile deinem Browser die Standortberechtigung.",2:"Dein Standort ist momentan nicht verfügbar.",3:"Zeitüberschreitung bei der Standortbestimmung."};alert(messages[error.code]||"GPS Fehler.");},{enableHighAccuracy:true,timeout:10000,maximumAge:0});
+    }
 
-        navigator.geolocation.getCurrentPosition(async (position) => {
-          try {
-            const lat = position.coords.latitude;
-            const lon = position.coords.longitude;
-            const res = await fetch(`https://api.tomtom.com/search/2/reverseGeocode/${lat},${lon}.json?key=${tomtomApiKey}`);
-            const data = await res.json();
-            
-            if(data.addresses && data.addresses.length > 0) {
-              startInput.value = data.addresses[0].address.freeformAddress;
-              cachedStartCoords = { lat: lat, lon: lon };
-              lastStartInput = startInput.value;
-            } else { 
-              startInput.value = ""; 
-              alert("Adresse konnte nicht genau ermittelt werden. Bitte manuell eingeben."); 
-            }
-          } catch(err) { 
-            startInput.value = ""; 
-            alert("Fehler bei der Adressauflösung über den Server."); 
-          }
-        }, (error) => {
-          startInput.value = "";
-          let errorMessage = "GPS Fehler.";
-          if (error.code === 1) errorMessage = "GPS Zugriff verweigert! Bitte erteile deinem Browser die Berechtigung zur Standortabfrage.";
-          if (error.code === 2) errorMessage = "Dein Standort ist momentan nicht verfügbar (kein GPS Signal).";
-          if (error.code === 3) errorMessage = "Zeitüberschreitung. Dein Gerät braucht zu lange, um den Standort zu finden.";
-          alert(errorMessage);
-        }, options);
-      } else { 
-        startInput.value = "";
-        alert("GPS wird von diesem Browser leider nicht unterstützt."); 
+    function readHistory() {
+      try {
+        const stored = JSON.parse(localStorage.getItem("taxi_history") || "[]");
+        return Array.isArray(stored) ? stored.filter(route => route && typeof route.start === "string" && typeof route.ziel === "string") : [];
+      } catch (error) {
+        console.warn("Fahrtenverlauf konnte nicht gelesen werden.", error);
+        return [];
       }
     }
 
     function loadHistory() {
-      const history = JSON.parse(localStorage.getItem('taxi_history')) || [];
-      const container = document.getElementById('history-pills');
-      container.innerHTML = '';
-      if(history.length > 0) {
-        document.getElementById('history-title').style.display = 'block';
+      const history = readHistory();
+      const container = document.getElementById("history-pills");
+      container.replaceChildren();
+      if (history.length > 0) {
+        document.getElementById("history-title").style.display = "block";
         history.forEach(route => {
-          let div = document.createElement('div');
-          div.className = 'pill';
-          div.innerText = `${route.ziel.split(',')[0]} 📍`;
+          const div = document.createElement("button");
+          div.type = "button";
+          div.className = "pill";
+          div.textContent = `${route.ziel.split(",")[0]} 📍`;
           div.title = `Von: ${route.start} Nach: ${route.ziel}`;
-          div.onclick = () => {
-            document.getElementById('start').value = route.start;
-            document.getElementById('ziel').value = route.ziel;
-          };
+          div.addEventListener("click", () => {
+            document.getElementById("start").value = route.start;
+            document.getElementById("ziel").value = route.ziel;
+            cachedStartCoords = cachedZielCoords = null;
+            cachedStartAddress = cachedZielAddress = null;
+            lastStartInput = lastZielInput = "";
+          });
           container.appendChild(div);
         });
       } else {
-        document.getElementById('history-title').style.display = 'none';
+        document.getElementById("history-title").style.display = "none";
       }
     }
-    
-    function saveToHistory(start, ziel) {
-      let history = JSON.parse(localStorage.getItem('taxi_history')) || [];
-      const newRoute = { start, ziel };
-      if(!history.find(h => h.start === start && h.ziel === ziel)) {
-        history.unshift(newRoute);
-        if(history.length > 3) history.pop();
-        localStorage.setItem('taxi_history', JSON.stringify(history));
-        loadHistory();
-      }
-    }
-    loadHistory();
 
-    function calculateTieredFare(distance) {
-      let fare = 0;
-      let remainingDistance = distance;
-      const rates = [
-        { limit: 5, rate: 3.90 }, 
-        { limit: 20, rate: 2.90 }, 
-        { limit: Infinity, rate: 2.70 }
-      ];
-      
-      for (const tier of rates) {
-        if (remainingDistance > 0) {
-          let d = Math.min(remainingDistance, tier.limit);
-          fare += d * tier.rate;
-          remainingDistance -= d;
+    function saveToHistory(start, ziel) {
+      const history = readHistory();
+      if (!history.some(route => route.start === start && route.ziel === ziel)) {
+        history.unshift({ start, ziel });
+        try {
+          localStorage.setItem("taxi_history", JSON.stringify(history.slice(0, 3)));
+          loadHistory();
+        } catch (error) {
+          console.warn("Fahrtenverlauf konnte nicht gespeichert werden.", error);
         }
       }
-      return fare;
     }
+
+    const wheelchairTaxi=document.getElementById("wheelchairTaxi");
+    const wheelchairOptions=document.getElementById("wheelchair-options");
+    wheelchairTaxi.addEventListener("change",()=>{
+      const open=wheelchairTaxi.checked;
+      wheelchairOptions.hidden=!open;
+      wheelchairTaxi.setAttribute("aria-expanded",String(open));
+      document.querySelector(".wheelchair-card").classList.toggle("is-open",open);
+      if(!open){document.getElementById("wheelchairStairs").value="0";document.getElementById("companyWheelchair").checked=false;}
+    });
+
+    loadHistory();
+    loadPublicConfig();
 
     async function calculateRoute(requestedType) {
-      const routeType = (typeof requestedType === 'string') ? requestedType : currentRouteType;
-      currentRouteType = routeType;
+      const routeType=typeof requestedType==="string"?requestedType:currentRouteType;currentRouteType=routeType;
+      const start=document.getElementById("start").value.trim(),ziel=document.getElementById("ziel").value.trim(),dateTime=document.getElementById("dateTime").value;
+      const contactBox=document.getElementById("contact-box"),resultsDiv=document.getElementById("results"),loader=document.getElementById("loader");
+      if(!start||!ziel||!dateTime){alert("Bitte Start-, Zieladresse und Datum eingeben!");return;}
+      document.querySelectorAll(".btn-route").forEach(btn=>btn.classList.remove("active"));if(document.getElementById("btn-"+routeType))document.getElementById("btn-"+routeType).classList.add("active");
+      resultsDiv.style.display="none";contactBox.style.display="none";loader.style.display="block";
+      const calculateButton=document.getElementById("calculate-button");calculateButton.disabled=true;calculateButton.textContent="Berechnung läuft…";document.querySelectorAll(".btn-route").forEach(button=>button.disabled=true);
+      try{
+        const result=await callTaxiApi({action:"estimate",start:start,destination:ziel,dateTime:new Date(dateTime).toISOString(),routeType:routeType,passengerCount:Number(document.getElementById("passengerCount").value||1),waitMinutes:Number(document.getElementById("waitMinutes").value||0),wheelchairTaxi:document.getElementById("wheelchairTaxi").checked,wheelchairStairs:Number(document.getElementById("wheelchairStairs").value||0),companyWheelchair:document.getElementById("companyWheelchair").checked});
+        const routeName=routeType==="shortest"?"Kürzeste":routeType==="eco"?"Sparsamste":"Schnellste",b=result.breakdown;
+        let lines='<div class="price-row"><span>Fahrgäste</span><span>'+result.passengerCount+'</span></div>';
+        lines+='<div class="price-row"><span>Grundgebühr</span><span>'+euro(b.baseFare)+'</span></div>';
+        if(result.approachKm>0)lines+='<div class="price-row"><span>Anfahrt ('+result.approachKm.toFixed(1)+' km)</span><span>'+euro(b.approachFare)+'</span></div>';
+        lines+='<div class="price-row"><span>Strecke ('+result.distanceKm.toFixed(1)+' km)</span><span>'+euro(b.tripFare)+'</span></div>';
+        if(b.surcharge>0)lines+='<div class="price-row"><span>Nacht-/Sonn- u. Feiertagszuschlag</span><span>'+euro(b.surcharge)+'</span></div>';
+        if(b.waitMinutes>0)lines+='<div class="price-row"><span>Wartezeit ('+b.waitMinutes+' Min.)</span><span>'+euro(b.waitFare)+'</span></div>';
 
-      const start = document.getElementById('start').value.trim();
-      const ziel = document.getElementById('ziel').value.trim();
-      const dateTime = document.getElementById('dateTime').value;
-      const contactBox = document.getElementById('contact-box');
-      const resultsDiv = document.getElementById('results');
-      const loader = document.getElementById('loader');
-
-      if (!start || !ziel || !dateTime) { alert("Bitte Start-, Zieladresse und Datum eingeben!"); return; }
-
-      document.querySelectorAll('.btn-route').forEach(btn => btn.classList.remove('active'));
-      if(document.getElementById('btn-' + routeType)) document.getElementById('btn-' + routeType).classList.add('active');
-
-      resultsDiv.style.display = "none";
-      contactBox.style.display = "none";
-      loader.style.display = "block";
-
-      try {
-        const selectedDate = new Date(dateTime);
-        const hour = selectedDate.getHours();
-        const day = selectedDate.getDay(); // 0 = Sonntag, 6 = Samstag
-        
-        const isNightTime = hour >= 22 || hour < 6;
-        const isSunday = day === 0;
-        const isHoliday = isPublicHolidaySachsenAnhalt(selectedDate);
-        
-        // Zuschlagszeit: Nachts (22-06 Uhr) ODER Sonntag ODER gesetzlicher Feiertag in Sachsen-Anhalt
-        const isSurchargeTime = isNightTime || isSunday || isHoliday; 
-        
-        const betriebshof = { lat: 51.800, lon: 10.950 };
-        let startCoords, zielCoords;
-
-        if (start === lastStartInput && cachedStartCoords) { startCoords = cachedStartCoords; } 
-        else {
-          const sRes = await fetch(`https://api.tomtom.com/search/2/geocode/${encodeURIComponent(start)}.json?key=${tomtomApiKey}`);
-          const sData = await sRes.json();
-          if (!sData.results || sData.results.length === 0) throw "Startadresse nicht gefunden!";
-          startCoords = sData.results[0].position;
-          cachedStartCoords = startCoords; lastStartInput = start;
+        if(result.wheelchair&&result.wheelchair.active){
+          lines+='<div class="price-row"><span>Rollstuhltransport</span><span>'+euro(result.wheelchair.transportFee)+'</span></div>';
+          if(result.wheelchair.stairs>0)lines+='<div class="price-row"><span>Treppentransport ('+result.wheelchair.stairs+' × 10,00 €)</span><span>'+euro(result.wheelchair.stairsFee)+'</span></div>';
+          if(result.wheelchair.companyWheelchair)lines+='<div class="price-row"><span>Rollstuhl von Taxi Pfeiffer</span><span>'+euro(result.wheelchair.companyWheelchairFee)+'</span></div>';
         }
-
-        if (ziel === lastZielInput && cachedZielCoords) { zielCoords = cachedZielCoords; } 
-        else {
-          const zRes = await fetch(`https://api.tomtom.com/search/2/geocode/${encodeURIComponent(ziel)}.json?key=${tomtomApiKey}`);
-          const zData = await zRes.json();
-          if (!zData.results || zData.results.length === 0) throw "Zieladresse nicht gefunden!";
-          zielCoords = zData.results[0].position;
-          cachedZielCoords = zielCoords; lastZielInput = ziel;
-        }
-
-        const rRes = await fetch(`https://api.tomtom.com/routing/1/calculateRoute/${startCoords.lat},${startCoords.lon}:${zielCoords.lat},${zielCoords.lon}/json?key=${tomtomApiKey}&routeType=${routeType}`);
-        const routeData = await rRes.json();
-        if (!routeData.routes) throw "Keine Route gefunden!";
-
-        const distanceKm = Math.ceil((routeData.routes[0].summary.lengthInMeters / 1000) * 10) / 10;
-        
-        let anfahrtKm = 0;
-        if (!start.toLowerCase().includes("blankenburg") && !ziel.toLowerCase().includes("blankenburg")) {
-          const aRes = await fetch(`https://api.tomtom.com/routing/1/calculateRoute/${betriebshof.lat},${betriebshof.lon}:${startCoords.lat},${startCoords.lon}/json?key=${tomtomApiKey}`);
-          const aData = await aRes.json();
-          if (aData.routes) {
-            anfahrtKm = Math.ceil((aData.routes[0].summary.lengthInMeters / 1000) * 10) / 10;
-          }
-        }
-
-        let baseFare = 4.70;
-        let totalDistance = anfahrtKm + distanceKm;
-        
-        let totalKmFare = calculateTieredFare(totalDistance);
-        let anfahrtPreisDisplay = calculateTieredFare(anfahrtKm);
-        let fahrtPreisDisplay = totalKmFare - anfahrtPreisDisplay;
-
-        let surchargeBase = isSurchargeTime ? 1.00 : 0;
-        let surchargeKm = isSurchargeTime ? (totalDistance * 0.20) : 0;
-        let totalSurcharge = surchargeBase + surchargeKm;
-
-        let totalFare = baseFare + totalKmFare + totalSurcharge;
-
-        let routeName = routeType === 'shortest' ? "Kürzeste" : (routeType === 'eco' ? "Sparsamste" : "Schnellste");
-        
-        let htmlLines = `
-          <div class="price-row" style="color:var(--text-muted); font-size:0.85rem;"><span>Grundgebühr</span> <span>${baseFare.toFixed(2)} €</span></div>
-        `;
-        
-        if (anfahrtKm > 0) {
-          htmlLines += `<div class="price-row"><span>Anfahrt (${anfahrtKm.toFixed(1)} km)</span> <span>${anfahrtPreisDisplay.toFixed(2)} €</span></div>`;
-        }
-        
-        htmlLines += `<div class="price-row"><span>Strecke (${distanceKm.toFixed(1)} km)</span> <span>${fahrtPreisDisplay.toFixed(2)} €</span></div>`;
-        
-        if (totalSurcharge > 0) {
-          htmlLines += `<div class="price-row"><span>Nacht-/Sonn- u. Feiertagszuschlag</span> <span>${totalSurcharge.toFixed(2)} €</span></div>`;
-        }
-
-        resultsDiv.innerHTML = `
-          <h3>Fahrtübersicht (${routeName})</h3>
-          <div class="price-grid">
-            ${htmlLines}
-          </div>
-          <div class="result-total-box">
-            <span class="price">Ca. ${totalFare.toFixed(2)} €</span>
-            <span class="hint">Geschätzter Fahrpreis (ohne Stand-/Wartezeiten)</span>
-          </div>
-        `;
-
-        saveToHistory(start, ziel);
-        
-        loader.style.display = "none";
-        resultsDiv.style.display = "block";
-        contactBox.style.display = "block";
-
-        if (routeLayer) map.removeLayer(routeLayer);
-        const points = routeData.routes[0].legs[0].points.map(p => [p.latitude, p.longitude]);
-        routeLayer = L.polyline(points, { color: '#3399ff', weight: 5 }).addTo(map);
-        map.fitBounds(routeLayer.getBounds(), { padding: [20, 20] });
-
-      } catch (error) {
-        loader.style.display = "none";
-        alert(typeof error === "string" ? error : "Fehler bei der Berechnung. Bitte erneut versuchen.");
-        console.error(error);
-      }
+                const tariffNotice=result.tariff&&result.tariff.status!=="amtlich geprüft"?'<p class="hint" style="margin-top:8px;">Vorläufige Tarifwerte: '+(result.tariff.note||"Bitte verbindlichen Preis telefonisch erfragen.")+'</p>':"";
+        const localityNotice=result.localityUnknown?'<p class="hint" style="margin-top:8px;">Anfahrtskosten wurden nicht berechnet, weil die Ortszugehörigkeit nicht eindeutig erkannt wurde.</p>':"";
+        const totalText="Ca. "+euro(b.totalFare),hintText="Geschätzter Fahrpreis einschließlich angegebener Wartezeit";
+        resultsDiv.innerHTML='<h3>Fahrtübersicht ('+routeName+')</h3><div class="price-grid">'+lines+'</div><div class="result-total-box">'+'<span class="price">'+totalText+'</span>'+'<span class="hint">'+hintText+'</span>'+tariffNotice+localityNotice+(result.approachKm>0?'<p class="hint" style="margin-top:8px;">Die Anfahrt ist eine Näherung ab Betriebshof und nicht die exakte tarifliche Messung ab Ortstafel.</p>':"")+'</div>';
+        saveToHistory(start,ziel);loader.style.display="none";resultsDiv.style.display="block";contactBox.style.display="block";
+        if(map&&Array.isArray(result.routePoints)&&result.routePoints.length){if(routeLayer)map.removeLayer(routeLayer);routeLayer=L.polyline(result.routePoints,{color:"#3399ff",weight:5}).addTo(map);map.fitBounds(routeLayer.getBounds(),{padding:[20,20]});}
+      }catch(error){loader.style.display="none";alert(error.message||"Fehler bei der Berechnung. Bitte prüfe deine Internetverbindung und versuche es erneut.");console.error(error);}
+      finally{calculateButton.disabled=false;calculateButton.textContent="Route & Preis berechnen";document.querySelectorAll(".btn-route").forEach(button=>button.disabled=false);}
     }
+
   </script>
 </body>
 </html>

@@ -674,20 +674,38 @@
 
         const distanceKm = Math.ceil((routeData.routes[0].summary.lengthInMeters / 1000) * 10) / 10;
         
-        const municipalityOf = address => [
+        // Anfahrtskosten sind nur zulässig, wenn BEIDE Endpunkte außerhalb
+        // der Einheitsgemeinde Blankenburg (Harz) liegen.
+        // Dazu zählen neben der Kernstadt alle sieben Ortsteile.
+        const blankenburgLocalities = [
+          "blankenburg", "boernecke", "börnecke", "cattenstedt",
+          "derenburg", "heimburg", "huettenrode", "hüttenrode",
+          "timmenrode", "wienrode"
+        ];
+        const normalizeLocality = value => String(value || "")
+          .toLocaleLowerCase("de")
+          .normalize("NFD")
+          .replace(/[\\u0300-\\u036f]/g, "")
+          .replace(/ß/g, "ss");
+        const localityTextOf = address => [
           address?.municipality,
           address?.municipalitySubdivision,
           address?.municipalitySecondarySubdivision
-        ].filter(Boolean).join(" ").toLocaleLowerCase("de");
-        const startMunicipality = municipalityOf(cachedStartAddress);
-        const zielMunicipality = municipalityOf(cachedZielAddress);
-        if (!startMunicipality || !zielMunicipality) {
-          throw "Die Ortszugehörigkeit von Start oder Ziel konnte nicht sicher erkannt werden. Bitte ergänze die Adresse um den Ort.";
-        }
-        const startInBlankenburg = startMunicipality.includes("blankenburg");
-        const zielInBlankenburg = zielMunicipality.includes("blankenburg");
+        ].filter(Boolean).join(" ");
+        const isBlankenburgArea = address => {
+          const localityText = normalizeLocality(localityTextOf(address));
+          if (!localityText) return null; // Ortszugehörigkeit unbekannt: niemals Anfahrt berechnen.
+          return blankenburgLocalities.some(locality => {
+            const normalized = normalizeLocality(locality);
+            return new RegExp("(^|[^a-z])" + normalized + "([^a-z]|$)", "i").test(localityText);
+          });
+        };
+        const startInBlankenburgArea = isBlankenburgArea(cachedStartAddress);
+        const zielInBlankenburgArea = isBlankenburgArea(cachedZielAddress);
+        const anfahrtOrtszuordnungUnklar = startInBlankenburgArea === null || zielInBlankenburgArea === null;
+        const anfahrtZulaessig = startInBlankenburgArea === false && zielInBlankenburgArea === false;
         let anfahrtKm = 0;
-        if (!startInBlankenburg && !zielInBlankenburg) {
+        if (anfahrtZulaessig) {
           const aRes = await fetchWithTimeout(`https://api.tomtom.com/routing/1/calculateRoute/${betriebshof.lat},${betriebshof.lon}:${startCoords.lat},${startCoords.lon}/json?key=${tomtomApiKey}&routeType=fastest`);
           if (!aRes.ok) throw "Die geschätzte Anfahrt konnte nicht berechnet werden.";
           const aData = await aRes.json();
@@ -711,6 +729,7 @@
               ${anfahrtKm > 0 ? `<div class="price-row"><span>Geschätzte Anfahrt</span><span>${anfahrtKm.toFixed(1)} km</span></div>` : ""}
               <div class="price-row"><span>Fahrtstrecke</span><span>${distanceKm.toFixed(1)} km</span></div>
             </div>
+            ${anfahrtOrtszuordnungUnklar ? '<p class="hint">Anfahrtskosten wurden nicht berechnet, weil die Ortszugehörigkeit nicht eindeutig erkannt wurde.</p>' : ''}
             <div class="result-total-box">
               <span class="price" style="font-size:1.45rem;">Preis bitte anfragen</span>
               <span class="hint">Für Großraumfahrten wird der vollständige Tarif noch amtlich abgeglichen. Wir nennen Ihnen den verbindlichen Tarif gern telefonisch.</span>
@@ -763,6 +782,7 @@
             <span class="price">Ca. ${totalFare.toFixed(2)} €</span>
             <span class="hint">Geschätzter Fahrpreis (ohne Stand-/Wartezeiten)</span>
           ${anfahrtKm > 0 ? '<p class="hint" style="margin-top:8px;">Die Anfahrt ist eine Näherung ab Betriebshof und nicht die exakte tarifliche Messung ab Ortstafel.</p>' : ''}
+          ${anfahrtOrtszuordnungUnklar ? '<p class="hint" style="margin-top:8px;">Anfahrtskosten wurden nicht berechnet, weil die Ortszugehörigkeit nicht eindeutig erkannt wurde.</p>' : ''}
           </div>
         `;
 

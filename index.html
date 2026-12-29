@@ -685,7 +685,7 @@
         const normalizeLocality = value => String(value || "")
           .toLocaleLowerCase("de")
           .normalize("NFD")
-          .replace(/[\\u0300-\\u036f]/g, "")
+          .replace(/[\u0300-\u036f]/g, "")
           .replace(/ß/g, "ss");
         const localityTextOf = address => [
           address?.municipality,

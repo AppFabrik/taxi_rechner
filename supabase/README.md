@@ -18,7 +18,12 @@ Die Edge Function `taxi-api` ist öffentlich aufrufbar, prüft den Origin, valid
 
 Ersteinrichtung:
 1. Admin-Benutzer in Supabase Auth anlegen.
-2. Nach bestätigter Anmeldung die zugehörige UUID einmalig in `public.taxi_admins` eintragen.
+2. Nach bestätigter Anmeldung den Benutzer einmalig freischalten. In der SQL-Konsole kann dazu die E-Mail-Adresse eingesetzt werden:
+   ```sql
+   insert into public.taxi_admins(user_id)
+   select id from auth.users where lower(email)=lower('ADMIN_EMAIL')
+   on conflict (user_id) do nothing;
+   ```
 3. Das Verwaltungsportal über `/admin.html` aufrufen.
 
 ## Wichtige Tarifregel

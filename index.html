@@ -723,6 +723,8 @@
         const passengerCount = Number(document.getElementById("passengerCount").value || 1);
         const largeVehicleRequested = document.getElementById("largeVehicleRequested").checked;
         const requiresLargeVehicleTariff = passengerCount > 4 || largeVehicleRequested;
+        const waitMinutesInput = Number(document.getElementById("waitMinutes").value || 0);
+        const waitMinutes = Number.isFinite(waitMinutesInput) ? Math.min(600, Math.max(0, Math.floor(waitMinutesInput))) : 0;
         let totalDistance = anfahrtKm + distanceKm;
 
         if (requiresLargeVehicleTariff) {
@@ -734,6 +736,7 @@
               <div class="price-row"><span>Fahrzeug</span><span>Großraumtaxi</span></div>
               ${anfahrtKm > 0 ? `<div class="price-row"><span>Geschätzte Anfahrt</span><span>${anfahrtKm.toFixed(1)} km</span></div>` : ""}
               <div class="price-row"><span>Fahrtstrecke</span><span>${distanceKm.toFixed(1)} km</span></div>
+              ${waitMinutes > 0 ? `<div class="price-row"><span>Zusätzliche Wartezeit</span><span>${waitMinutes} Min. – nicht eingerechnet</span></div>` : ""}
             </div>
             ${anfahrtOrtszuordnungUnklar ? '<p class="hint">Anfahrtskosten wurden nicht berechnet, weil die Ortszugehörigkeit nicht eindeutig erkannt wurde.</p>' : ''}
             <div class="result-total-box">
@@ -759,8 +762,6 @@
 
         // Freiwillig angegebene zusätzliche Wartezeit: bestehender Tarifwert 50 €/h.
         // Die Anzeige ist eine Schätzung; die verbindliche Abrechnung erfolgt über das Taxameter.
-        const waitMinutesInput = Number(document.getElementById("waitMinutes").value || 0);
-        const waitMinutes = Number.isFinite(waitMinutesInput) ? Math.min(600, Math.max(0, Math.floor(waitMinutesInput))) : 0;
         const waitFare = (waitMinutes / 60) * 50;
 
         let surchargeBase = isSurchargeTime ? 1.00 : 0;

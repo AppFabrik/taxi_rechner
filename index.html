@@ -322,6 +322,16 @@
     // Betriebshof Taxi Pfeiffer, Westerhäuser Landstraße 17, 38889 Blankenburg
     const betriebshof = { lat: 51.7952, lon: 10.9829 };
 
+    async function fetchWithTimeout(url, timeoutMs = 15000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
     const now = new Date();
     now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
     document.getElementById('dateTime').value = now.toISOString().slice(0,16);
@@ -428,7 +438,7 @@
         list.className = "autocomplete-items";
         this.parentNode.appendChild(list);
         try {
-          const res = await fetch(`https://api.tomtom.com/search/2/search/${encodeURIComponent(val)}.json?key=${tomtomApiKey}&countrySet=DE&limit=5`);
+          const res = await fetchWithTimeout(`https://api.tomtom.com/search/2/search/${encodeURIComponent(val)}.json?key=${tomtomApiKey}&countrySet=DE&limit=5`);
           if (!res.ok) throw new Error("Adresssuche fehlgeschlagen");
           const data = await res.json();
           if (thisRequest !== requestId || this.value.trim() !== val || !list.isConnected) return;
@@ -436,12 +446,18 @@
             const addressText = item.address?.freeformAddress || (item.poi ? [item.poi.name, item.address?.municipality].filter(Boolean).join(", ") : "");
             if (!addressText) return;
             const option = document.createElement("div");
+            option.setAttribute("role", "option");
+            option.tabIndex = 0;
             option.textContent = addressText;
-            option.addEventListener("click", () => {
+            const selectAddress = () => {
               inp.value = addressText;
               if (inp.id === "start") { cachedStartCoords = null; cachedStartAddress = null; lastStartInput = ""; }
               else { cachedZielCoords = null; cachedZielAddress = null; lastZielInput = ""; }
               closeAllLists();
+            };
+            option.addEventListener("click", selectAddress);
+            option.addEventListener("keydown", event => {
+              if (event.key === "Enter" || event.key === " ") { event.preventDefault(); selectAddress(); }
             });
             list.appendChild(option);
           });
@@ -475,7 +491,8 @@
           try {
             const lat = position.coords.latitude;
             const lon = position.coords.longitude;
-            const res = await fetch(`https://api.tomtom.com/search/2/reverseGeocode/${lat},${lon}.json?key=${tomtomApiKey}`);
+            const res = await fetchWithTimeout(`https://api.tomtom.com/search/2/reverseGeocode/${lat},${lon}.json?key=${tomtomApiKey}`);
+            if (!res.ok) throw new Error("Standort konnte nicht aufgelöst werden.");
             const data = await res.json();
             
             if(data.addresses && data.addresses.length > 0) {
@@ -614,7 +631,7 @@
         if (start === lastStartInput && cachedStartCoords && cachedStartAddress) {
           startCoords = cachedStartCoords;
         } else {
-          const sRes = await fetch(`https://api.tomtom.com/search/2/geocode/${encodeURIComponent(start)}.json?key=${tomtomApiKey}&countrySet=DE&limit=1`);
+          const sRes = await fetchWithTimeout(`https://api.tomtom.com/search/2/geocode/${encodeURIComponent(start)}.json?key=${tomtomApiKey}&countrySet=DE&limit=1`);
           if (!sRes.ok) throw "Startadresse konnte nicht abgefragt werden.";
           const sData = await sRes.json();
           if (!sData.results || sData.results.length === 0) throw "Startadresse nicht gefunden!";
@@ -626,7 +643,7 @@
         if (ziel === lastZielInput && cachedZielCoords && cachedZielAddress) {
           zielCoords = cachedZielCoords;
         } else {
-          const zRes = await fetch(`https://api.tomtom.com/search/2/geocode/${encodeURIComponent(ziel)}.json?key=${tomtomApiKey}&countrySet=DE&limit=1`);
+          const zRes = await fetchWithTimeout(`https://api.tomtom.com/search/2/geocode/${encodeURIComponent(ziel)}.json?key=${tomtomApiKey}&countrySet=DE&limit=1`);
           if (!zRes.ok) throw "Zieladresse konnte nicht abgefragt werden.";
           const zData = await zRes.json();
           if (!zData.results || zData.results.length === 0) throw "Zieladresse nicht gefunden!";
@@ -636,7 +653,7 @@
           cachedZielCoords = zielCoords; lastZielInput = ziel;
         }
 
-        const rRes = await fetch(`https://api.tomtom.com/routing/1/calculateRoute/${startCoords.lat},${startCoords.lon}:${zielCoords.lat},${zielCoords.lon}/json?key=${tomtomApiKey}&routeType=${routeType}`);
+        const rRes = await fetchWithTimeout(`https://api.tomtom.com/routing/1/calculateRoute/${startCoords.lat},${startCoords.lon}:${zielCoords.lat},${zielCoords.lon}/json?key=${tomtomApiKey}&routeType=${routeType}`);
         if (!rRes.ok) throw "Die Routenberechnung ist momentan nicht erreichbar. Bitte versuche es erneut.";
         const routeData = await rRes.json();
         if (!routeData.routes || !routeData.routes[0]?.summary || !routeData.routes[0]?.legs?.[0]?.points) throw "Keine Route gefunden!";
@@ -657,7 +674,7 @@
         const zielInBlankenburg = zielMunicipality.includes("blankenburg");
         let anfahrtKm = 0;
         if (!startInBlankenburg && !zielInBlankenburg) {
-          const aRes = await fetch(`https://api.tomtom.com/routing/1/calculateRoute/${betriebshof.lat},${betriebshof.lon}:${startCoords.lat},${startCoords.lon}/json?key=${tomtomApiKey}&routeType=fastest`);
+          const aRes = await fetchWithTimeout(`https://api.tomtom.com/routing/1/calculateRoute/${betriebshof.lat},${betriebshof.lon}:${startCoords.lat},${startCoords.lon}/json?key=${tomtomApiKey}&routeType=fastest`);
           if (!aRes.ok) throw "Die geschätzte Anfahrt konnte nicht berechnet werden.";
           const aData = await aRes.json();
           if (!aData.routes || !aData.routes[0]?.summary) throw "Die geschätzte Anfahrt konnte nicht berechnet werden.";

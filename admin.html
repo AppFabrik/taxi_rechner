@@ -37,5 +37,5 @@ document.getElementById("reset").addEventListener("click",async()=>{const email=
 document.getElementById("logout").addEventListener("click",async()=>{await sb.auth.signOut();showLogin();});
 document.getElementById("reload").addEventListener("click",async()=>{try{await loadSettings();message("save-message","Aktuelle gespeicherte Werte geladen.","ok");}catch(e){message("save-message",e.message,"error");}});
 document.getElementById("settings-form").addEventListener("submit",async e=>{e.preventDefault();const payload={};document.querySelectorAll("[data-key]").forEach(el=>{payload[el.dataset.key]=el.dataset.type==="number"?Number(el.value):el.value.trim();});const {error}=await sb.from("taxi_settings").update(payload).eq("id",true);if(error){message("save-message","Speichern fehlgeschlagen: "+error.message,"error");return;}message("save-message","Einstellungen gespeichert. Die öffentliche Preisanzeige wird beim nächsten Aufruf aktualisiert.","ok");await loadSettings();});
-sb.auth.getSession().then(({data})=>activateSession(data.session));sb.auth.onAuthStateChange((_event,session)=>{if(!session)showLogin();});
+sb.auth.getSession().then(({data})=>activateSession(data.session));sb.auth.onAuthStateChange((_event,session)=>{if(session)activateSession(session);else showLogin();});
 </script></body></html>

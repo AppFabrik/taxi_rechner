@@ -107,6 +107,10 @@ Deno.serve(async (req: Request) => {
   let body: any;
   try { body=await req.json(); } catch { return json({error:"Ungültige Anfrage."},400,origin); }
   try {
+    if (body.action==="health") {
+      const { error } = await supabase.from("taxi_settings").select("id").eq("id",true).single();
+      return json({ok:!error,tomtomConfigured:Boolean(TOMTOM_API_KEY),databaseReady:!error},error?503:200,origin);
+    }
     if (body.action==="public-config") {
       const { data, error } = await supabase.from("taxi_settings").select("company_name,phone_display,phone_e164,whatsapp_phone,base_fare,km_rate_first,km_rate_middle,km_rate_long,wait_rate_hour,night_start_hour,night_end_hour,surcharge_base,surcharge_per_km,tariff_status,tariff_note").eq("id",true).single();
       if (error || !data) throw new Error("SETTINGS_UNAVAILABLE");

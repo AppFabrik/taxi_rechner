@@ -91,7 +91,16 @@ async function rateLimit(req: Request) {
 }
 Deno.serve(async (req: Request) => {
   const origin=req.headers.get("origin");
-  if (req.method==="OPTIONS") return origin && ALLOWED_ORIGINS.has(origin) ? json({},204,origin) : new Response(null,{status:403});
+  if (req.method==="OPTIONS") {
+    if (!origin || !ALLOWED_ORIGINS.has(origin)) return new Response(null,{status:403});
+    return new Response(null,{status:204,headers:{
+      "Access-Control-Allow-Origin":origin,
+      "Access-Control-Allow-Methods":"POST, OPTIONS",
+      "Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info",
+      "Access-Control-Max-Age":"86400",
+      "Vary":"Origin"
+    }});
+  }
   if (req.method!=="POST") return json({error:"Methode nicht erlaubt."},405,origin);
   if (!origin || !ALLOWED_ORIGINS.has(origin)) return json({error:"Nicht erlaubter Aufruf."},403,origin);
   if (!(await rateLimit(req))) return json({error:"Zu viele Anfragen. Bitte kurz warten."},429,origin);

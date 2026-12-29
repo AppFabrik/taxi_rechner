@@ -1,8 +1,12 @@
-const CACHE_NAME = 'taxi-pfeiffer-v6';
+const CACHE_NAME = 'taxi-pfeiffer-v7';
 const APP_SHELL = [
   './',
   './index.html',
-  './manifest.json'
+  './manifest.json',
+  './icon-192.png',
+  './icon-512.png',
+  './icon-maskable-192.png',
+  './icon-maskable-512.png'
 ];
 
 // Installiere die lokale App-Shell. Externe CDNs und Kartenkacheln sind

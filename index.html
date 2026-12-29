@@ -234,15 +234,15 @@
       <div class="tarife">
         <h2>Tarifübersicht (PKW bis zu 4 Personen)</h2>
         <ul>
-          <li><span>Grundgebühr</span> <b>4,70 €</b></li>
-          <li><span>Kilometer 1 - 5</span> <b>3,90 €/km</b></li>
-          <li><span>Kilometer 6 - 25</span> <b>2,90 €/km</b></li>
-          <li><span>Ab dem 26. Kilometer</span> <b>2,70 €/km</b></li>
-          <li><span>Wartezeit pro Stunde</span> <b>50,00 €</b></li>
-          <li><span>Zuschlag Wochentags (22-06 Uhr) & So./Feiertags <br><small>auf Grundgebühr</small></span> <b style="text-align: right;">+ 1,00 €</b></li>
-          <li><span>Zuschlag Wochentags (22-06 Uhr) & So./Feiertags <br><small>auf Kilometer</small></span> <b style="text-align: right;">+ 0,20 €/km</b></li>
+          <li><span>Grundgebühr</span> <b id="tariff-base">4,70 €</b></li>
+          <li><span>Kilometer 1 - 5</span> <b id="tariff-km-first">3,90 €/km</b></li>
+          <li><span>Kilometer 6 - 25</span> <b id="tariff-km-middle">2,90 €/km</b></li>
+          <li><span>Ab dem 26. Kilometer</span> <b id="tariff-km-long">2,70 €/km</b></li>
+          <li><span>Wartezeit pro Stunde</span> <b id="tariff-wait">50,00 €</b></li>
+          <li><span>Zuschlag Wochentags (22-06 Uhr) & So./Feiertags <br><small>auf Grundgebühr</small></span> <b id="tariff-surcharge-base" style="text-align: right;">+ 1,00 €</b></li>
+          <li><span>Zuschlag Wochentags (22-06 Uhr) & So./Feiertags <br><small>auf Kilometer</small></span> <b id="tariff-surcharge-km" style="text-align: right;">+ 0,20 €/km</b></li>
         </ul>
-        <p style="margin-top:10px;font-size:.88rem;color:var(--text-muted);">Bei mehr als 4 Fahrgästen oder ausdrücklich bestelltem Großraumtaxi gilt ein gesonderter Tarif. Der Preis wird nach vollständiger Prüfung der aktuellen Tarifordnung ergänzt.</p>
+        <p id="tariff-status" style="margin-top:10px;font-size:.88rem;color:var(--text-muted);">Tarifangaben vorläufig</p><p id="tariff-note" style="font-size:.88rem;color:var(--text-muted);"></p><p style="margin-top:10px;font-size:.88rem;color:var(--text-muted);">Bei mehr als 4 Fahrgästen oder ausdrücklich bestelltem Großraumtaxi gilt ein gesonderter Tarif. Der Preis wird nach vollständiger Prüfung der aktuellen Tarifordnung ergänzt.</p>
         <div class="anfahrt-info">
           <strong>Anfahrt zum Besteller:</strong><br>
           Sind weder die Einstiegsstelle noch das Beförderungsziel der Standort (§ 13 Abs. 3) der Taxe (Betriebshof), ist für die Anfahrt zum Besteller ein Entgelt nach dem Kilometertarif zu erheben. Die Anfahrt beginnt mit dem Passieren der Ortstafel des Standortes. Hierauf ist der Fahrgast bereits bei der Bestellung hinzuweisen.
@@ -302,7 +302,7 @@
         <button type="button" class="btn-route" id="btn-shortest" onclick="calculateRoute('shortest')">Kürzeste</button>
         <button type="button" class="btn-route" id="btn-eco" onclick="calculateRoute('eco')">Sparsamste</button>
       </div>
-      <p style="margin-bottom: 12px;">Buchen Sie Ihre Fahrt direkt bei <b>Taxi Pfeiffer</b>.</p>
+      <p style="margin-bottom: 12px;">Buchen Sie Ihre Fahrt direkt bei <b id="company-name">Taxi Pfeiffer</b>.</p>
       <button type="button" class="call-button" onclick="window.location.href='tel:03944353291'">📞 Jetzt anrufen</button>
       
       <div style="display: flex; gap: 10px; width: 100%; margin-bottom: 12px;">
@@ -333,7 +333,32 @@
       });
     }
 
-    const tomtomApiKey = "A2lRfHWgDIYXh9QObZJTvb17TdUG3CNn";
+    const SUPABASE_URL = "https://wvzhyhjkwbkfmurcqmyy.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_DtD2oxlzb6feKFFMEMfqHw_psUATe1K";
+    const TAXI_API_URL = SUPABASE_URL + "/functions/v1/taxi-api";
+    let publicSettings = null;
+    async function callTaxiApi(payload) {
+      const response = await fetchWithTimeout(TAXI_API_URL, 20000, {
+        method: "POST",
+        headers: {"Content-Type":"application/json","apikey":SUPABASE_ANON_KEY,"Authorization":"Bearer "+SUPABASE_ANON_KEY},
+        body: JSON.stringify(payload)
+      });
+      let data;
+      try { data=await response.json(); } catch { throw new Error("Der Server hat keine gültige Antwort geliefert."); }
+      if (!response.ok) throw new Error(data.error || "Die Anfrage konnte nicht verarbeitet werden.");
+      return data;
+    }
+    function euro(value) { return Number(value||0).toLocaleString("de-DE",{style:"currency",currency:"EUR"}); }
+    async function loadPublicConfig() {
+      try {
+        const result=await callTaxiApi({action:"public-config"}); publicSettings=result.settings; const s=publicSettings;
+        const values={"tariff-base":euro(s.base_fare),"tariff-km-first":euro(s.km_rate_first)+"/km","tariff-km-middle":euro(s.km_rate_middle)+"/km","tariff-km-long":euro(s.km_rate_long)+"/km","tariff-wait":euro(s.wait_rate_hour),"tariff-surcharge-base":"+ "+euro(s.surcharge_base),"tariff-surcharge-km":"+ "+euro(s.surcharge_per_km)+"/km"};
+        Object.entries(values).forEach(([id,value])=>{const el=document.getElementById(id);if(el)el.textContent=value;});
+        const note=document.getElementById("tariff-note");if(note)note.textContent=s.tariff_note||"";
+        const company=document.getElementById("company-name");if(company)company.textContent=s.company_name||"Taxi Pfeiffer";
+        const status=document.getElementById("tariff-status");if(status)status.textContent=s.tariff_status==="amtlich geprüft"?"Tarifstand amtlich geprüft":"Tarifangaben vorläufig – bitte Hinweis beachten";
+      } catch(error) { console.error("Einstellungen konnten nicht geladen werden:",error); const note=document.getElementById("tariff-note");if(note)note.textContent="Tarifangaben konnten gerade nicht geladen werden."; }
+    }
     let currentRouteType = 'fastest';
     let routeLayer;
     let cachedStartCoords = null, cachedZielCoords = null;
@@ -343,11 +368,11 @@
     // Betriebshof Taxi Pfeiffer, Westerhäuser Landstraße 17, 38889 Blankenburg
     const betriebshof = { lat: 51.7952, lon: 10.9829 };
 
-    async function fetchWithTimeout(url, timeoutMs = 15000) {
+    async function fetchWithTimeout(url, timeoutMs = 15000, options = {}) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
-        return await fetch(url, { signal: controller.signal });
+        return await fetch(url, { ...options, signal: controller.signal });
       } finally {
         clearTimeout(timer);
       }
@@ -360,7 +385,7 @@
     let map = null;
     if (typeof L !== "undefined" && document.getElementById("map")) {
       map = L.map("map").setView([51.833, 10.790], 12);
-      L.tileLayer(`https://api.tomtom.com/map/1/tile/basic/main/{z}/{x}/{y}.png?key=${tomtomApiKey}`, { attribution: "© TomTom" }).addTo(map);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap-Mitwirkende" }).addTo(map);
     } else {
       const mapElement = document.getElementById("map");
       mapElement.classList.add("map-unavailable");
@@ -448,100 +473,39 @@
     }
 
     function setupAutocomplete(inp) {
-      let requestId = 0;
-      inp.addEventListener("input", async function() {
-        const val = this.value.trim();
-        const thisRequest = ++requestId;
-        closeAllLists();
-        if (!val || val.length < 3) return;
-        const list = document.createElement("div");
-        list.id = this.id + "autocomplete-list";
-        list.className = "autocomplete-items";
-        list.setAttribute("role", "listbox");
-        this.parentNode.appendChild(list);
-        try {
-          const res = await fetchWithTimeout(`https://api.tomtom.com/search/2/search/${encodeURIComponent(val)}.json?key=${tomtomApiKey}&countrySet=DE&limit=5`);
-          if (!res.ok) throw new Error("Adresssuche fehlgeschlagen");
-          const data = await res.json();
-          if (thisRequest !== requestId || this.value.trim() !== val || !list.isConnected) return;
-          (data.results || []).forEach(item => {
-            const addressText = item.address?.freeformAddress || (item.poi ? [item.poi.name, item.address?.municipality].filter(Boolean).join(", ") : "");
-            if (!addressText) return;
-            const option = document.createElement("div");
-            option.setAttribute("role", "option");
-            option.tabIndex = 0;
-            option.textContent = addressText;
-            const selectAddress = () => {
-              inp.value = addressText;
-              if (inp.id === "start") { cachedStartCoords = null; cachedStartAddress = null; lastStartInput = ""; }
-              else { cachedZielCoords = null; cachedZielAddress = null; lastZielInput = ""; }
-              closeAllLists();
-            };
-            option.addEventListener("click", selectAddress);
-            option.addEventListener("keydown", event => {
-              if (event.key === "Enter" || event.key === " ") { event.preventDefault(); selectAddress(); }
+      let requestId=0,debounceTimer;
+      inp.addEventListener("input",function(){
+        const val=this.value.trim(),thisRequest=++requestId;clearTimeout(debounceTimer);closeAllLists();
+        if(!val||val.length<3)return;
+        debounceTimer=setTimeout(async()=>{
+          if(thisRequest!==requestId)return;
+          const list=document.createElement("div");list.id=this.id+"autocomplete-list";list.className="autocomplete-items";list.setAttribute("role","listbox");this.parentNode.appendChild(list);
+          try{
+            const data=await callTaxiApi({action:"suggest",query:val});
+            if(thisRequest!==requestId||this.value.trim()!==val||!list.isConnected)return;
+            (data.results||[]).forEach(item=>{
+              if(!item.address)return;
+              const option=document.createElement("div");option.setAttribute("role","option");option.tabIndex=0;option.textContent=item.address;
+              const selectAddress=()=>{inp.value=item.address;if(inp.id==="start"){cachedStartCoords=null;cachedStartAddress=null;lastStartInput="";}else{cachedZielCoords=null;cachedZielAddress=null;lastZielInput="";}closeAllLists();};
+              option.addEventListener("click",selectAddress);option.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();selectAddress();}});list.appendChild(option);
             });
-            list.appendChild(option);
-          });
-        } catch(err) {
-          if (thisRequest === requestId) console.error(err);
-        }
+          }catch(error){if(thisRequest===requestId)console.warn("Adressvorschläge nicht verfügbar:",error);}
+        },250);
       });
-      function closeAllLists(except) {
-        document.querySelectorAll(".autocomplete-items").forEach(list => {
-          if (list !== except && list.parentNode) list.parentNode.removeChild(list);
-        });
-      }
-      document.addEventListener("click", event => closeAllLists(event.target));
+      function closeAllLists(except){document.querySelectorAll(".autocomplete-items").forEach(list=>{if(list!==except&&list.parentNode)list.parentNode.removeChild(list);});}
+      document.addEventListener("click",event=>closeAllLists(event.target));
     }
     setupAutocomplete(document.getElementById("start"));
     setupAutocomplete(document.getElementById("ziel"));
 
     // --- STANDORTBESTIMMUNG ---
     async function getGPSLocation() {
-      const startInput = document.getElementById('start');
-      startInput.value = "Standort wird ermittelt...";
-      
-      if (navigator.geolocation) {
-        const options = {
-          enableHighAccuracy: true,
-          timeout: 10000,
-          maximumAge: 0
-        };
-
-        navigator.geolocation.getCurrentPosition(async (position) => {
-          try {
-            const lat = position.coords.latitude;
-            const lon = position.coords.longitude;
-            const res = await fetchWithTimeout(`https://api.tomtom.com/search/2/reverseGeocode/${lat},${lon}.json?key=${tomtomApiKey}`);
-            if (!res.ok) throw new Error("Standort konnte nicht aufgelöst werden.");
-            const data = await res.json();
-            
-            if(data.addresses && data.addresses.length > 0) {
-              startInput.value = data.addresses[0].address.freeformAddress;
-              cachedStartCoords = { lat: lat, lon: lon };
-              cachedStartAddress = data.addresses[0].address || null;
-              lastStartInput = startInput.value;
-            } else { 
-              startInput.value = ""; 
-              alert("Adresse konnte nicht genau ermittelt werden. Bitte manuell eingeben."); 
-            }
-          } catch(err) { 
-            startInput.value = ""; 
-            alert("Fehler bei der Adressauflösung über den Server."); 
-          }
-        }, (error) => {
-          startInput.value = "";
-          let errorMessage = "GPS Fehler.";
-          if (error.code === 1) errorMessage = "GPS Zugriff verweigert! Bitte erteile deinem Browser die Berechtigung zur Standortabfrage.";
-          if (error.code === 2) errorMessage = "Dein Standort ist momentan nicht verfügbar (kein GPS Signal).";
-          if (error.code === 3) errorMessage = "Zeitüberschreitung. Dein Gerät braucht zu lange, um den Standort zu finden.";
-          alert(errorMessage);
-        }, options);
-      } else { 
-        startInput.value = "";
-        alert("GPS wird von diesem Browser leider nicht unterstützt."); 
-      }
+      const startInput=document.getElementById("start");startInput.value="Standort wird ermittelt...";
+      if(!navigator.geolocation){startInput.value="";alert("GPS wird von diesem Browser leider nicht unterstützt.");return;}
+      navigator.geolocation.getCurrentPosition(async position=>{
+        try{const data=await callTaxiApi({action:"reverse",lat:position.coords.latitude,lon:position.coords.longitude});startInput.value=data.address||"";cachedStartCoords=null;cachedStartAddress=null;lastStartInput="";if(!startInput.value)throw new Error("Adresse konnte nicht ermittelt werden.");}
+        catch(error){startInput.value="";alert(error.message||"Standort konnte nicht aufgelöst werden.");}
+      },error=>{startInput.value="";const messages={1:"GPS Zugriff verweigert. Bitte erteile deinem Browser die Standortberechtigung.",2:"Dein Standort ist momentan nicht verfügbar.",3:"Zeitüberschreitung bei der Standortbestimmung."};alert(messages[error.code]||"GPS Fehler.");},{enableHighAccuracy:true,timeout:10000,maximumAge:0});
     }
 
     function readHistory() {
@@ -593,6 +557,7 @@
       }
     }
     loadHistory();
+    loadPublicConfig();
 
     function calculateTieredFare(distance) {
       let fare = 0;
@@ -614,219 +579,39 @@
     }
 
     async function calculateRoute(requestedType) {
-      const routeType = (typeof requestedType === 'string') ? requestedType : currentRouteType;
-      currentRouteType = routeType;
-
-      const start = document.getElementById('start').value.trim();
-      const ziel = document.getElementById('ziel').value.trim();
-      const dateTime = document.getElementById('dateTime').value;
-      const contactBox = document.getElementById('contact-box');
-      const resultsDiv = document.getElementById('results');
-      const loader = document.getElementById('loader');
-
-      if (!start || !ziel || !dateTime) { alert("Bitte Start-, Zieladresse und Datum eingeben!"); return; }
-
-      document.querySelectorAll('.btn-route').forEach(btn => btn.classList.remove('active'));
-      if(document.getElementById('btn-' + routeType)) document.getElementById('btn-' + routeType).classList.add('active');
-
-      resultsDiv.style.display = "none";
-      contactBox.style.display = "none";
-      loader.style.display = "block";
-      const calculateButton = document.getElementById("calculate-button");
-      calculateButton.disabled = true;
-      calculateButton.textContent = "Berechnung läuft…";
-      document.querySelectorAll(".btn-route").forEach(button => button.disabled = true);
-
-      try {
-        const selectedDate = new Date(dateTime);
-        const hour = selectedDate.getHours();
-        const day = selectedDate.getDay(); // 0 = Sonntag, 6 = Samstag
-        
-        const isNightTime = hour >= 22 || hour < 6;
-        const isSunday = day === 0;
-        const isHoliday = isPublicHolidaySachsenAnhalt(selectedDate);
-        
-        // Zuschlagszeit: Nachts (22-06 Uhr) ODER Sonntag ODER gesetzlicher Feiertag in Sachsen-Anhalt
-        const isSurchargeTime = isNightTime || isSunday || isHoliday; 
-        
-        let startCoords, zielCoords;
-        if (start === lastStartInput && cachedStartCoords && cachedStartAddress) {
-          startCoords = cachedStartCoords;
-        } else {
-          const sRes = await fetchWithTimeout(`https://api.tomtom.com/search/2/geocode/${encodeURIComponent(start)}.json?key=${tomtomApiKey}&countrySet=DE&limit=1`);
-          if (!sRes.ok) throw "Startadresse konnte nicht abgefragt werden.";
-          const sData = await sRes.json();
-          if (!sData.results || sData.results.length === 0) throw "Startadresse nicht gefunden!";
-          startCoords = sData.results[0].position;
-          cachedStartAddress = sData.results[0].address || null;
-          if (!cachedStartAddress) throw "Die Ortszugehörigkeit der Startadresse konnte nicht sicher erkannt werden. Bitte gib die Adresse genauer ein.";
-          cachedStartCoords = startCoords; lastStartInput = start;
+      const routeType=typeof requestedType==="string"?requestedType:currentRouteType;currentRouteType=routeType;
+      const start=document.getElementById("start").value.trim(),ziel=document.getElementById("ziel").value.trim(),dateTime=document.getElementById("dateTime").value;
+      const contactBox=document.getElementById("contact-box"),resultsDiv=document.getElementById("results"),loader=document.getElementById("loader");
+      if(!start||!ziel||!dateTime){alert("Bitte Start-, Zieladresse und Datum eingeben!");return;}
+      document.querySelectorAll(".btn-route").forEach(btn=>btn.classList.remove("active"));if(document.getElementById("btn-"+routeType))document.getElementById("btn-"+routeType).classList.add("active");
+      resultsDiv.style.display="none";contactBox.style.display="none";loader.style.display="block";
+      const calculateButton=document.getElementById("calculate-button");calculateButton.disabled=true;calculateButton.textContent="Berechnung läuft…";document.querySelectorAll(".btn-route").forEach(button=>button.disabled=true);
+      try{
+        const result=await callTaxiApi({action:"estimate",start:start,destination:ziel,dateTime:dateTime,routeType:routeType,passengerCount:Number(document.getElementById("passengerCount").value||1),largeVehicleRequested:document.getElementById("largeVehicleRequested").checked,waitMinutes:Number(document.getElementById("waitMinutes").value||0)});
+        const routeName=routeType==="shortest"?"Kürzeste":routeType==="eco"?"Sparsamste":"Schnellste",b=result.breakdown;let lines="";
+        if(result.largeVehicle){
+          lines+='<div class="price-row"><span>Fahrgäste</span><span>'+result.passengerCount+'</span></div><div class="price-row"><span>Fahrzeug</span><span>Großraumtaxi</span></div>';
+          if(result.approachKm>0)lines+='<div class="price-row"><span>Geschätzte Anfahrt ('+result.approachKm.toFixed(1)+' km)</span><span>nach Tarif</span></div>';
+          lines+='<div class="price-row"><span>Fahrtstrecke</span><span>'+result.distanceKm.toFixed(1)+' km</span></div>';
+          const waitValue=Math.min(600,Math.max(0,Math.floor(Number(document.getElementById("waitMinutes").value)||0)));
+          if(waitValue>0)lines+='<div class="price-row"><span>Zusätzliche Wartezeit</span><span>'+waitValue+' Min. – nicht eingerechnet</span></div>';
+        }else{
+          lines+='<div class="price-row"><span>Grundgebühr</span><span>'+euro(b.baseFare)+'</span></div>';
+          if(result.approachKm>0)lines+='<div class="price-row"><span>Anfahrt ('+result.approachKm.toFixed(1)+' km)</span><span>'+euro(b.approachFare)+'</span></div>';
+          lines+='<div class="price-row"><span>Strecke ('+result.distanceKm.toFixed(1)+' km)</span><span>'+euro(b.tripFare)+'</span></div>';
+          if(b.surcharge>0)lines+='<div class="price-row"><span>Nacht-/Sonn- u. Feiertagszuschlag</span><span>'+euro(b.surcharge)+'</span></div>';
+          if(b.waitMinutes>0)lines+='<div class="price-row"><span>Wartezeit ('+b.waitMinutes+' Min.)</span><span>'+euro(b.waitFare)+'</span></div>';
         }
-        if (ziel === lastZielInput && cachedZielCoords && cachedZielAddress) {
-          zielCoords = cachedZielCoords;
-        } else {
-          const zRes = await fetchWithTimeout(`https://api.tomtom.com/search/2/geocode/${encodeURIComponent(ziel)}.json?key=${tomtomApiKey}&countrySet=DE&limit=1`);
-          if (!zRes.ok) throw "Zieladresse konnte nicht abgefragt werden.";
-          const zData = await zRes.json();
-          if (!zData.results || zData.results.length === 0) throw "Zieladresse nicht gefunden!";
-          zielCoords = zData.results[0].position;
-          cachedZielAddress = zData.results[0].address || null;
-          if (!cachedZielAddress) throw "Die Ortszugehörigkeit der Zieladresse konnte nicht sicher erkannt werden. Bitte gib die Adresse genauer ein.";
-          cachedZielCoords = zielCoords; lastZielInput = ziel;
-        }
-
-        const rRes = await fetchWithTimeout(`https://api.tomtom.com/routing/1/calculateRoute/${startCoords.lat},${startCoords.lon}:${zielCoords.lat},${zielCoords.lon}/json?key=${tomtomApiKey}&routeType=${routeType}`);
-        if (!rRes.ok) throw "Die Routenberechnung ist momentan nicht erreichbar. Bitte versuche es erneut.";
-        const routeData = await rRes.json();
-        if (!routeData.routes || !routeData.routes[0]?.summary || !routeData.routes[0]?.legs?.[0]?.points) throw "Keine Route gefunden!";
-
-        const distanceKm = Math.ceil((routeData.routes[0].summary.lengthInMeters / 1000) * 10) / 10;
-        
-        // Anfahrtskosten sind nur zulässig, wenn BEIDE Endpunkte außerhalb
-        // der Einheitsgemeinde Blankenburg (Harz) liegen.
-        // Dazu zählen neben der Kernstadt alle sieben Ortsteile.
-        const blankenburgLocalities = [
-          "blankenburg", "boernecke", "börnecke", "cattenstedt",
-          "derenburg", "heimburg", "huettenrode", "hüttenrode",
-          "timmenrode", "wienrode"
-        ];
-        const normalizeLocality = value => String(value || "")
-          .toLocaleLowerCase("de")
-          .normalize("NFD")
-          .replace(/[\u0300-\u036f]/g, "")
-          .replace(/ß/g, "ss");
-        const localityTextOf = address => [
-          address?.municipality,
-          address?.municipalitySubdivision,
-          address?.municipalitySecondarySubdivision
-        ].filter(Boolean).join(" ");
-        const isBlankenburgArea = address => {
-          const localityText = normalizeLocality(localityTextOf(address));
-          if (!localityText) return null; // Ortszugehörigkeit unbekannt: niemals Anfahrt berechnen.
-          return blankenburgLocalities.some(locality => {
-            const normalized = normalizeLocality(locality);
-            return new RegExp("(^|[^a-z])" + normalized + "([^a-z]|$)", "i").test(localityText);
-          });
-        };
-        const startInBlankenburgArea = isBlankenburgArea(cachedStartAddress);
-        const zielInBlankenburgArea = isBlankenburgArea(cachedZielAddress);
-        const anfahrtOrtszuordnungUnklar = startInBlankenburgArea === null || zielInBlankenburgArea === null;
-        const anfahrtZulaessig = startInBlankenburgArea === false && zielInBlankenburgArea === false;
-        let anfahrtKm = 0;
-        if (anfahrtZulaessig) {
-          const aRes = await fetchWithTimeout(`https://api.tomtom.com/routing/1/calculateRoute/${betriebshof.lat},${betriebshof.lon}:${startCoords.lat},${startCoords.lon}/json?key=${tomtomApiKey}&routeType=fastest`);
-          if (!aRes.ok) throw "Die geschätzte Anfahrt konnte nicht berechnet werden.";
-          const aData = await aRes.json();
-          if (!aData.routes || !aData.routes[0]?.summary) throw "Die geschätzte Anfahrt konnte nicht berechnet werden.";
-          anfahrtKm = Math.ceil((aData.routes[0].summary.lengthInMeters / 1000) * 10) / 10;
-        }
-
-        let baseFare = 4.70;
-        const passengerCount = Number(document.getElementById("passengerCount").value || 1);
-        const largeVehicleRequested = document.getElementById("largeVehicleRequested").checked;
-        const requiresLargeVehicleTariff = passengerCount > 4 || largeVehicleRequested;
-        const waitMinutesInput = Number(document.getElementById("waitMinutes").value || 0);
-        const waitMinutes = Number.isFinite(waitMinutesInput) ? Math.min(600, Math.max(0, Math.floor(waitMinutesInput))) : 0;
-        let totalDistance = anfahrtKm + distanceKm;
-
-        if (requiresLargeVehicleTariff) {
-          const routeName = routeType === "shortest" ? "Kürzeste" : (routeType === "eco" ? "Sparsamste" : "Schnellste");
-          resultsDiv.innerHTML = `
-            <h3>Fahrtübersicht (${routeName})</h3>
-            <div class="price-grid">
-              <div class="price-row"><span>Fahrgäste</span><span>${passengerCount}</span></div>
-              <div class="price-row"><span>Fahrzeug</span><span>Großraumtaxi</span></div>
-              ${anfahrtKm > 0 ? `<div class="price-row"><span>Geschätzte Anfahrt</span><span>${anfahrtKm.toFixed(1)} km</span></div>` : ""}
-              <div class="price-row"><span>Fahrtstrecke</span><span>${distanceKm.toFixed(1)} km</span></div>
-              ${waitMinutes > 0 ? `<div class="price-row"><span>Zusätzliche Wartezeit</span><span>${waitMinutes} Min. – nicht eingerechnet</span></div>` : ""}
-            </div>
-            ${anfahrtOrtszuordnungUnklar ? '<p class="hint">Anfahrtskosten wurden nicht berechnet, weil die Ortszugehörigkeit nicht eindeutig erkannt wurde.</p>' : ''}
-            <div class="result-total-box">
-              <span class="price" style="font-size:1.45rem;">Preis bitte anfragen</span>
-              <span class="hint">Für Großraumfahrten wird der vollständige Tarif noch amtlich abgeglichen. Wir nennen Ihnen den verbindlichen Tarif gern telefonisch.</span>
-            </div>`;
-          saveToHistory(start, ziel);
-          loader.style.display = "none";
-          resultsDiv.style.display = "block";
-          contactBox.style.display = "block";
-          if (map) {
-            if (routeLayer) map.removeLayer(routeLayer);
-            const points = routeData.routes[0].legs[0].points.map(point => [point.latitude, point.longitude]);
-            routeLayer = L.polyline(points, { color: "#3399ff", weight: 5 }).addTo(map);
-            map.fitBounds(routeLayer.getBounds(), { padding: [20, 20] });
-          }
-          return;
-        }
-
-        let totalKmFare = calculateTieredFare(totalDistance);
-        let anfahrtPreisDisplay = calculateTieredFare(anfahrtKm);
-        let fahrtPreisDisplay = totalKmFare - anfahrtPreisDisplay;
-
-        // Freiwillig angegebene zusätzliche Wartezeit: bestehender Tarifwert 50 €/h.
-        // Die Anzeige ist eine Schätzung; die verbindliche Abrechnung erfolgt über das Taxameter.
-        const waitFare = (waitMinutes / 60) * 50;
-
-        let surchargeBase = isSurchargeTime ? 1.00 : 0;
-        let surchargeKm = isSurchargeTime ? (totalDistance * 0.20) : 0;
-        let totalSurcharge = surchargeBase + surchargeKm;
-
-        let totalFare = baseFare + totalKmFare + totalSurcharge + waitFare;
-
-        let routeName = routeType === 'shortest' ? "Kürzeste" : (routeType === 'eco' ? "Sparsamste" : "Schnellste");
-        
-        let htmlLines = `
-          <div class="price-row" style="color:var(--text-muted); font-size:0.85rem;"><span>Grundgebühr</span> <span>${baseFare.toFixed(2)} €</span></div>
-        `;
-        
-        if (anfahrtKm > 0) {
-          htmlLines += `<div class="price-row"><span>Anfahrt (${anfahrtKm.toFixed(1)} km)</span> <span>${anfahrtPreisDisplay.toFixed(2)} €</span></div>`;
-        }
-        
-        htmlLines += `<div class="price-row"><span>Strecke (${distanceKm.toFixed(1)} km)</span> <span>${fahrtPreisDisplay.toFixed(2)} €</span></div>`;
-        
-        if (totalSurcharge > 0) {
-          htmlLines += `<div class="price-row"><span>Nacht-/Sonn- u. Feiertagszuschlag</span> <span>${totalSurcharge.toFixed(2)} €</span></div>`;
-        }
-        if (waitMinutes > 0) {
-          htmlLines += `<div class="price-row"><span>Wartezeit (${waitMinutes} Min.)</span> <span>${waitFare.toFixed(2)} €</span></div>`;
-        }
-
-        resultsDiv.innerHTML = `
-          <h3>Fahrtübersicht (${routeName})</h3>
-          <div class="price-grid">
-            ${htmlLines}
-          </div>
-          <div class="result-total-box">
-            <span class="price">Ca. ${totalFare.toFixed(2)} €</span>
-            <span class="hint">Geschätzter Fahrpreis${waitMinutes > 0 ? " einschließlich angegebener Wartezeit" : " ohne zusätzliche Wartezeit"}</span>
-          ${anfahrtKm > 0 ? '<p class="hint" style="margin-top:8px;">Die Anfahrt ist eine Näherung ab Betriebshof und nicht die exakte tarifliche Messung ab Ortstafel.</p>' : ''}
-          ${anfahrtOrtszuordnungUnklar ? '<p class="hint" style="margin-top:8px;">Anfahrtskosten wurden nicht berechnet, weil die Ortszugehörigkeit nicht eindeutig erkannt wurde.</p>' : ''}
-          </div>
-        `;
-
-        saveToHistory(start, ziel);
-        
-        loader.style.display = "none";
-        resultsDiv.style.display = "block";
-        contactBox.style.display = "block";
-
-        if (map) {
-          if (routeLayer) map.removeLayer(routeLayer);
-          const points = routeData.routes[0].legs[0].points.map(point => [point.latitude, point.longitude]);
-          routeLayer = L.polyline(points, { color: "#3399ff", weight: 5 }).addTo(map);
-          map.fitBounds(routeLayer.getBounds(), { padding: [20, 20] });
-        }
-
-      } catch (error) {
-        loader.style.display = "none";
-        alert(typeof error === "string" ? error : "Fehler bei der Berechnung. Bitte prüfe deine Internetverbindung und versuche es erneut.");
-        console.error(error);
-      } finally {
-        calculateButton.disabled = false;
-        calculateButton.textContent = "Route & Preis berechnen";
-        document.querySelectorAll(".btn-route").forEach(button => button.disabled = false);
-      }
+        const tariffNotice=result.tariff&&result.tariff.status!=="amtlich geprüft"?'<p class="hint" style="margin-top:8px;">Vorläufige Tarifwerte: '+(result.tariff.note||"Bitte verbindlichen Preis telefonisch erfragen.")+'</p>':"";
+        const localityNotice=result.localityUnknown?'<p class="hint" style="margin-top:8px;">Anfahrtskosten wurden nicht berechnet, weil die Ortszugehörigkeit nicht eindeutig erkannt wurde.</p>':"";
+        const totalText=result.largeVehicle?"Preis bitte anfragen":"Ca. "+euro(b.totalFare),hintText=result.largeVehicle?"Für Großraumfahrten nennen wir Ihnen den verbindlichen Preis gern telefonisch.":"Geschätzter Fahrpreis einschließlich angegebener Wartezeit";
+        resultsDiv.innerHTML='<h3>Fahrtübersicht ('+routeName+')</h3><div class="price-grid">'+lines+'</div><div class="result-total-box"><span class="price" '+(result.largeVehicle?'style="font-size:1.45rem;"':"")+'>'+totalText+'</span><span class="hint">'+hintText+'</span>'+tariffNotice+localityNotice+(result.approachKm>0?'<p class="hint" style="margin-top:8px;">Die Anfahrt ist eine Näherung ab Betriebshof und nicht die exakte tarifliche Messung ab Ortstafel.</p>':"")+'</div>';
+        saveToHistory(start,ziel);loader.style.display="none";resultsDiv.style.display="block";contactBox.style.display="block";
+        if(map&&Array.isArray(result.routePoints)&&result.routePoints.length){if(routeLayer)map.removeLayer(routeLayer);routeLayer=L.polyline(result.routePoints,{color:"#3399ff",weight:5}).addTo(map);map.fitBounds(routeLayer.getBounds(),{padding:[20,20]});}
+      }catch(error){loader.style.display="none";alert(error.message||"Fehler bei der Berechnung. Bitte prüfe deine Internetverbindung und versuche es erneut.");console.error(error);}
+      finally{calculateButton.disabled=false;calculateButton.textContent="Route & Preis berechnen";document.querySelectorAll(".btn-route").forEach(button=>button.disabled=false);}
     }
+
   </script>
 </body>
 </html>

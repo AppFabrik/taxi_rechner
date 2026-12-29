@@ -1,4 +1,4 @@
-const CACHE_NAME = 'taxi-pfeiffer-v7';
+const CACHE_NAME = 'taxi-pfeiffer-v8';
 const APP_SHELL = [
   './',
   './index.html',
@@ -42,7 +42,7 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  // Externe Dienste (TomTom, Leaflet-CDN, Kartenkacheln) direkt laden.
+  // Externe Dienste (Leaflet-CDN, OpenStreetMap-Kartenkacheln) direkt laden.
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {

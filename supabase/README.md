@@ -13,6 +13,8 @@ Die öffentliche Website verwendet ausschließlich den Publishable Key. Der TomT
 
 Die Edge Function `taxi-api` ist öffentlich aufrufbar, prüft den Origin, validiert Eingaben und begrenzt Aufrufe über `consume_taxi_request`. Sie liefert nur die für die Website erforderlichen Adress-, Routen- und Preisdaten zurück. Die Tarifberechnung und der Betriebshof bleiben serverseitig.
 
+**Schlüsselwechsel erforderlich:** Ein älterer TomTom-Schlüssel befindet sich noch im unveränderten GitHub-Branch `main` und in der Git-Historie. Er ist als offengelegt zu behandeln. Einen neuen TomTom-Schlüssel erzeugen und als Supabase Function Secret `TOMTOM_API_KEY` hinterlegen. Den alten Schlüssel erst widerrufen, wenn die Live-Version auf die serverseitige Proxy-Version umgestellt wurde; dafür ist die ausdrückliche Freigabe zur Änderung von `main` erforderlich. Den neuen Schlüssel niemals im Chat oder Repository ablegen.
+
 ## Verwaltungsportal
 `admin.html` nutzt Supabase Auth. Ein angemeldetes Konto erhält keinerlei Verwaltungsrechte, solange seine User-ID nicht ausdrücklich in `public.taxi_admins` eingetragen ist. Einstellungen sind durch RLS geschützt. Änderungen werden in `taxi_settings_audit` protokolliert.
 

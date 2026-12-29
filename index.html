@@ -273,6 +273,12 @@
     </div>
 
     <div class="form-group">
+      <label for="waitMinutes">Zusätzliche Wartezeit (Minuten, optional):</label>
+      <input type="number" id="waitMinutes" min="0" max="600" step="1" value="0" inputmode="numeric" placeholder="0 Minuten">
+      <small style="display:block;color:var(--text-muted);margin-top:6px;">Nur gewünschte Wartezeit, zum Beispiel bei einem Zwischenstopp. Verkehrsbedingte Verzögerungen sind nicht enthalten.</small>
+    </div>
+
+    <div class="form-group">
       <label for="passengerCount">Anzahl der Fahrgäste:</label>
       <select id="passengerCount">
         <option value="1">1 Person</option><option value="2">2 Personen</option><option value="3">3 Personen</option><option value="4" selected>4 Personen</option><option value="5">5 Personen</option><option value="6">6 Personen</option><option value="7">7 Personen</option><option value="8">8 Personen</option>
@@ -751,11 +757,17 @@
         let anfahrtPreisDisplay = calculateTieredFare(anfahrtKm);
         let fahrtPreisDisplay = totalKmFare - anfahrtPreisDisplay;
 
+        // Freiwillig angegebene zusätzliche Wartezeit: bestehender Tarifwert 50 €/h.
+        // Die Anzeige ist eine Schätzung; die verbindliche Abrechnung erfolgt über das Taxameter.
+        const waitMinutesInput = Number(document.getElementById("waitMinutes").value || 0);
+        const waitMinutes = Number.isFinite(waitMinutesInput) ? Math.min(600, Math.max(0, Math.floor(waitMinutesInput))) : 0;
+        const waitFare = (waitMinutes / 60) * 50;
+
         let surchargeBase = isSurchargeTime ? 1.00 : 0;
         let surchargeKm = isSurchargeTime ? (totalDistance * 0.20) : 0;
         let totalSurcharge = surchargeBase + surchargeKm;
 
-        let totalFare = baseFare + totalKmFare + totalSurcharge;
+        let totalFare = baseFare + totalKmFare + totalSurcharge + waitFare;
 
         let routeName = routeType === 'shortest' ? "Kürzeste" : (routeType === 'eco' ? "Sparsamste" : "Schnellste");
         
@@ -772,6 +784,9 @@
         if (totalSurcharge > 0) {
           htmlLines += `<div class="price-row"><span>Nacht-/Sonn- u. Feiertagszuschlag</span> <span>${totalSurcharge.toFixed(2)} €</span></div>`;
         }
+        if (waitMinutes > 0) {
+          htmlLines += `<div class="price-row"><span>Wartezeit (${waitMinutes} Min.)</span> <span>${waitFare.toFixed(2)} €</span></div>`;
+        }
 
         resultsDiv.innerHTML = `
           <h3>Fahrtübersicht (${routeName})</h3>
@@ -780,7 +795,7 @@
           </div>
           <div class="result-total-box">
             <span class="price">Ca. ${totalFare.toFixed(2)} €</span>
-            <span class="hint">Geschätzter Fahrpreis (ohne Stand-/Wartezeiten)</span>
+            <span class="hint">Geschätzter Fahrpreis${waitMinutes > 0 ? " einschließlich angegebener Wartezeit" : " ohne zusätzliche Wartezeit"}</span>
           ${anfahrtKm > 0 ? '<p class="hint" style="margin-top:8px;">Die Anfahrt ist eine Näherung ab Betriebshof und nicht die exakte tarifliche Messung ab Ortstafel.</p>' : ''}
           ${anfahrtOrtszuordnungUnklar ? '<p class="hint" style="margin-top:8px;">Anfahrtskosten wurden nicht berechnet, weil die Ortszugehörigkeit nicht eindeutig erkannt wurde.</p>' : ''}
           </div>

@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Taxirechner Landkreis Harz</title>
   
   <link rel="manifest" href="manifest.json">
@@ -151,6 +151,8 @@
       border-radius: 10px; font-size: 1.1rem; font-weight: bold; cursor: pointer; margin-top: 10px;
     }
 
+    button:disabled { opacity: 0.65; cursor: wait; }
+    input:focus-visible, button:focus-visible { outline: 3px solid var(--primary-color); outline-offset: 2px; }
     .loader-container { display: none; text-align: center; margin: 20px 0; }
     .loader {
       border: 4px solid var(--border-color); border-top: 4px solid var(--primary-color);
@@ -204,6 +206,7 @@
     .modal-content p { margin-bottom: 20px; color: var(--text-main); font-size: 0.95rem; line-height: 1.5; }
 
     #map { height: 350px; margin-top: 25px; border-radius: 12px; border: 1px solid var(--border-color); z-index: 1; }
+    #map.map-unavailable { height: auto; min-height: 0; padding: 12px; color: var(--text-muted); background: var(--input-bg); font-size: .9rem; }
     .footer { text-align: center; margin-top: 30px; font-size: 0.85em; color: var(--text-muted); }
   </style>
 </head>
@@ -266,7 +269,7 @@
     </div>
 
     <!-- Auch hier zur Sicherheit type="button" hinzugefügt -->
-    <button type="button" class="btn-primary" onclick="calculateRoute()">Route & Preis berechnen</button>
+    <button type="button" class="btn-primary" id="calculate-button" onclick="calculateRoute()">Route & Preis berechnen</button>
     
     <div class="loader-container" id="loader"><div class="loader"></div><p style="margin-top:10px; font-size:0.9rem; color:var(--text-muted);">Route wird berechnet...</p></div>
     
@@ -323,8 +326,16 @@
     now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
     document.getElementById('dateTime').value = now.toISOString().slice(0,16);
 
-    const map = L.map('map').setView([51.833, 10.790], 12);
-    L.tileLayer(`https://api.tomtom.com/map/1/tile/basic/main/{z}/{x}/{y}.png?key=${tomtomApiKey}`, { attribution: '© TomTom' }).addTo(map);
+    let map = null;
+    if (typeof L !== "undefined" && document.getElementById("map")) {
+      map = L.map("map").setView([51.833, 10.790], 12);
+      L.tileLayer(`https://api.tomtom.com/map/1/tile/basic/main/{z}/{x}/{y}.png?key=${tomtomApiKey}`, { attribution: "© TomTom" }).addTo(map);
+    } else {
+      const mapElement = document.getElementById("map");
+      mapElement.classList.add("map-unavailable");
+      mapElement.textContent = "Die Kartenansicht ist gerade nicht verfügbar. Die Routen- und Preisberechnung kann weiterhin genutzt werden.";
+      mapElement.setAttribute("role", "status");
+    }
 
     function toggleRechtliches() {
       const container = document.getElementById('rechtliches-container');
@@ -494,36 +505,52 @@
       }
     }
 
+    function readHistory() {
+      try {
+        const stored = JSON.parse(localStorage.getItem("taxi_history") || "[]");
+        return Array.isArray(stored) ? stored.filter(route => route && typeof route.start === "string" && typeof route.ziel === "string") : [];
+      } catch (error) {
+        console.warn("Fahrtenverlauf konnte nicht gelesen werden.", error);
+        return [];
+      }
+    }
+
     function loadHistory() {
-      const history = JSON.parse(localStorage.getItem('taxi_history')) || [];
-      const container = document.getElementById('history-pills');
-      container.innerHTML = '';
-      if(history.length > 0) {
-        document.getElementById('history-title').style.display = 'block';
+      const history = readHistory();
+      const container = document.getElementById("history-pills");
+      container.replaceChildren();
+      if (history.length > 0) {
+        document.getElementById("history-title").style.display = "block";
         history.forEach(route => {
-          let div = document.createElement('div');
-          div.className = 'pill';
-          div.innerText = `${route.ziel.split(',')[0]} 📍`;
+          const div = document.createElement("button");
+          div.type = "button";
+          div.className = "pill";
+          div.textContent = `${route.ziel.split(",")[0]} 📍`;
           div.title = `Von: ${route.start} Nach: ${route.ziel}`;
-          div.onclick = () => {
-            document.getElementById('start').value = route.start;
-            document.getElementById('ziel').value = route.ziel;
-          };
+          div.addEventListener("click", () => {
+            document.getElementById("start").value = route.start;
+            document.getElementById("ziel").value = route.ziel;
+            cachedStartCoords = cachedZielCoords = null;
+            cachedStartAddress = cachedZielAddress = null;
+            lastStartInput = lastZielInput = "";
+          });
           container.appendChild(div);
         });
       } else {
-        document.getElementById('history-title').style.display = 'none';
+        document.getElementById("history-title").style.display = "none";
       }
     }
-    
+
     function saveToHistory(start, ziel) {
-      let history = JSON.parse(localStorage.getItem('taxi_history')) || [];
-      const newRoute = { start, ziel };
-      if(!history.find(h => h.start === start && h.ziel === ziel)) {
-        history.unshift(newRoute);
-        if(history.length > 3) history.pop();
-        localStorage.setItem('taxi_history', JSON.stringify(history));
-        loadHistory();
+      const history = readHistory();
+      if (!history.some(route => route.start === start && route.ziel === ziel)) {
+        history.unshift({ start, ziel });
+        try {
+          localStorage.setItem("taxi_history", JSON.stringify(history.slice(0, 3)));
+          loadHistory();
+        } catch (error) {
+          console.warn("Fahrtenverlauf konnte nicht gespeichert werden.", error);
+        }
       }
     }
     loadHistory();
@@ -566,6 +593,10 @@
       resultsDiv.style.display = "none";
       contactBox.style.display = "none";
       loader.style.display = "block";
+      const calculateButton = document.getElementById("calculate-button");
+      calculateButton.disabled = true;
+      calculateButton.textContent = "Berechnung läuft…";
+      document.querySelectorAll(".btn-route").forEach(button => button.disabled = true);
 
       try {
         const selectedDate = new Date(dateTime);
@@ -606,8 +637,9 @@
         }
 
         const rRes = await fetch(`https://api.tomtom.com/routing/1/calculateRoute/${startCoords.lat},${startCoords.lon}:${zielCoords.lat},${zielCoords.lon}/json?key=${tomtomApiKey}&routeType=${routeType}`);
+        if (!rRes.ok) throw "Die Routenberechnung ist momentan nicht erreichbar. Bitte versuche es erneut.";
         const routeData = await rRes.json();
-        if (!routeData.routes) throw "Keine Route gefunden!";
+        if (!routeData.routes || !routeData.routes[0]?.summary || !routeData.routes[0]?.legs?.[0]?.points) throw "Keine Route gefunden!";
 
         const distanceKm = Math.ceil((routeData.routes[0].summary.lengthInMeters / 1000) * 10) / 10;
         
@@ -679,15 +711,21 @@
         resultsDiv.style.display = "block";
         contactBox.style.display = "block";
 
-        if (routeLayer) map.removeLayer(routeLayer);
-        const points = routeData.routes[0].legs[0].points.map(p => [p.latitude, p.longitude]);
-        routeLayer = L.polyline(points, { color: '#3399ff', weight: 5 }).addTo(map);
-        map.fitBounds(routeLayer.getBounds(), { padding: [20, 20] });
+        if (map) {
+          if (routeLayer) map.removeLayer(routeLayer);
+          const points = routeData.routes[0].legs[0].points.map(point => [point.latitude, point.longitude]);
+          routeLayer = L.polyline(points, { color: "#3399ff", weight: 5 }).addTo(map);
+          map.fitBounds(routeLayer.getBounds(), { padding: [20, 20] });
+        }
 
       } catch (error) {
         loader.style.display = "none";
-        alert(typeof error === "string" ? error : "Fehler bei der Berechnung. Bitte erneut versuchen.");
+        alert(typeof error === "string" ? error : "Fehler bei der Berechnung. Bitte prüfe deine Internetverbindung und versuche es erneut.");
         console.error(error);
+      } finally {
+        calculateButton.disabled = false;
+        calculateButton.textContent = "Route & Preis berechnen";
+        document.querySelectorAll(".btn-route").forEach(button => button.disabled = false);
       }
     }
   </script>

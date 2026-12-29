@@ -155,7 +155,11 @@ Deno.serve(async (req: Request) => {
       }
       const totalKm=trip.km+approachKm;
       const dt=new Date(dateTime);
-      const surchargeTime=dt.getHours()>=Number(settings.night_start_hour)||dt.getHours()<Number(settings.night_end_hour)||dt.getDay()===0||holidaySA(dt);
+      const germanParts=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"}).formatToParts(dt);
+      const part=(type:string)=>Number(germanParts.find(p=>p.type===type)?.value||0);
+      const germanDate=new Date(Date.UTC(part("year"),part("month")-1,part("day")));
+      const germanHour=part("hour");
+      const surchargeTime=germanHour>=Number(settings.night_start_hour)||germanHour<Number(settings.night_end_hour)||germanDate.getUTCDay()===0||holidaySA(germanDate);
       const requiresLarge=passengerCount>4||largeVehicleRequested;
       const waitFare=waitMinutes/60*Number(settings.wait_rate_hour);
       const approachFare=tieredFare(approachKm,settings);

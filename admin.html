@@ -16,11 +16,23 @@
 const SUPABASE_URL="https://wvzhyhjkwbkfmurcqmyy.supabase.co",SUPABASE_KEY="sb_publishable_DtD2oxlzb6feKFFMEMfqHw_psUATe1K",sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const login=document.getElementById("login"),app=document.getElementById("app");
 function message(id,text,type){const el=document.getElementById(id);el.className="notice "+(type||"");el.textContent=text;}
-function showLogin(){login.classList.remove("hidden");app.classList.add("hidden");}
+let activeUserId=null,activationInProgress=false;
+function showLogin(){activeUserId=null;login.classList.remove("hidden");app.classList.add("hidden");}
 async function loadSettings(){const {data,error}=await sb.from("taxi_settings").select("*").eq("id",true).single();if(error)throw error;document.querySelectorAll("[data-key]").forEach(el=>{el.value=data[el.dataset.key]??"";});await loadAudit();}
 async function loadAudit(){const {data,error}=await sb.from("taxi_settings_audit").select("changed_at").order("changed_at",{ascending:false}).limit(12);const el=document.getElementById("audit");if(error){el.textContent="Änderungsprotokoll konnte nicht geladen werden.";return;}if(!data.length){el.textContent="Noch keine Änderungen protokolliert.";return;}el.replaceChildren();data.forEach(item=>{const div=document.createElement("div");div.className="audit-item";div.textContent=new Date(item.changed_at).toLocaleString("de-DE")+" · Einstellungen geändert";el.appendChild(div);});}
-async function activateSession(session){if(!session){showLogin();return;}const {data,error}=await sb.from("taxi_admins").select("user_id").eq("user_id",session.user.id).maybeSingle();if(error||!data){await sb.auth.signOut();showLogin();message("login-message","Dieses Konto ist noch nicht für die Taxi-Pfeiffer-Verwaltung freigeschaltet.","error");return;}login.classList.add("hidden");app.classList.remove("hidden");document.getElementById("signed-in").textContent="Angemeldet als "+(session.user.email||"Administrator");try{await loadSettings();}catch(e){message("save-message","Einstellungen konnten nicht geladen werden: "+e.message,"error");}}
-document.getElementById("login-form").addEventListener("submit",async e=>{e.preventDefault();const email=document.getElementById("email").value.trim(),password=document.getElementById("password").value;const {data,error}=await sb.auth.signInWithPassword({email,password});if(error){message("login-message","Anmeldung fehlgeschlagen. Bitte Zugangsdaten prüfen.","error");return;}await activateSession(data.session);});
+async function activateSession(session){
+ if(!session){showLogin();return;}
+ if(activeUserId===session.user.id||activationInProgress)return;
+ activationInProgress=true;
+ try{
+  const {data,error}=await sb.from("taxi_admins").select("user_id").eq("user_id",session.user.id).maybeSingle();
+  if(error||!data){await sb.auth.signOut();showLogin();message("login-message","Dieses Konto ist noch nicht für die Taxi-Pfeiffer-Verwaltung freigeschaltet.","error");return;}
+  activeUserId=session.user.id;login.classList.add("hidden");app.classList.remove("hidden");
+  document.getElementById("signed-in").textContent="Angemeldet als "+(session.user.email||"Administrator");
+  try{await loadSettings();}catch(e){message("save-message","Einstellungen konnten nicht geladen werden: "+e.message,"error");}
+ }finally{activationInProgress=false;}
+}
+document.getElementById("login-form").addEventListener("submit",async e=>{e.preventDefault();const email=document.getElementById("email").value.trim(),password=document.getElementById("password").value;const {data,error}=await sb.auth.signInWithPassword({email,password});if(error){message("login-message","Anmeldung fehlgeschlagen. Bitte Zugangsdaten prüfen.","error");return;}message("login-message","Anmeldung erfolgreich. Freigabe wird geprüft.","ok");});
 document.getElementById("reset").addEventListener("click",async()=>{const email=document.getElementById("email").value.trim();if(!email){message("login-message","Bitte zuerst die E-Mail-Adresse eintragen.","error");return;}const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.href});message("login-message",error?"Passwort-Mail konnte nicht versendet werden.":"Falls ein Konto besteht, wurde eine E-Mail zum Zurücksetzen angefordert.",error?"error":"ok");});
 document.getElementById("logout").addEventListener("click",async()=>{await sb.auth.signOut();showLogin();});
 document.getElementById("reload").addEventListener("click",async()=>{try{await loadSettings();message("save-message","Aktuelle gespeicherte Werte geladen.","ok");}catch(e){message("save-message",e.message,"error");}});

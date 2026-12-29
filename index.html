@@ -503,7 +503,7 @@
       resultsDiv.style.display="none";contactBox.style.display="none";loader.style.display="block";
       const calculateButton=document.getElementById("calculate-button");calculateButton.disabled=true;calculateButton.textContent="Berechnung läuft…";document.querySelectorAll(".btn-route").forEach(button=>button.disabled=true);
       try{
-        const result=await callTaxiApi({action:"estimate",start:start,destination:ziel,dateTime:dateTime,routeType:routeType,passengerCount:Number(document.getElementById("passengerCount").value||1),largeVehicleRequested:document.getElementById("largeVehicleRequested").checked,waitMinutes:Number(document.getElementById("waitMinutes").value||0)});
+        const result=await callTaxiApi({action:"estimate",start:start,destination:ziel,dateTime:new Date(dateTime).toISOString(),routeType:routeType,passengerCount:Number(document.getElementById("passengerCount").value||1),largeVehicleRequested:document.getElementById("largeVehicleRequested").checked,waitMinutes:Number(document.getElementById("waitMinutes").value||0)});
         const routeName=routeType==="shortest"?"Kürzeste":routeType==="eco"?"Sparsamste":"Schnellste",b=result.breakdown;let lines="";
         if(result.largeVehicle){
           lines+='<div class="price-row"><span>Fahrgäste</span><span>'+result.passengerCount+'</span></div><div class="price-row"><span>Fahrzeug</span><span>Großraumtaxi</span></div>';

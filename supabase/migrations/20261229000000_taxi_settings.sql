@@ -110,3 +110,6 @@ $$;
 revoke all on function private.audit_taxi_settings_update() from public,anon,authenticated;
 create trigger taxi_settings_audit_update before update on public.taxi_settings
 for each row execute function private.audit_taxi_settings_update();
+
+create index if not exists taxi_settings_updated_by_idx on public.taxi_settings(updated_by);
+create index if not exists taxi_settings_audit_changed_by_idx on public.taxi_settings_audit(changed_by);

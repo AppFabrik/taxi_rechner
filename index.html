@@ -67,7 +67,7 @@
       color: var(--text-main);
       line-height: 1.6;
       padding: 0; 
-      user-select: none; 
+      user-select: text;
     }
 
     input, textarea {
@@ -252,15 +252,15 @@
     <div class="form-group">
       <label for="start">Startadresse:</label>
       <div class="input-wrapper">
-        <input type="text" id="start" placeholder="Wo soll es losgehen?" autocomplete="off" required>
+        <input type="text" id="start" placeholder="Wo soll es losgehen?" autocomplete="street-address" aria-autocomplete="list" required>
         <!-- type="button" hinzugefügt, damit hier kein unsichtbares Formular-Submit ausgelöst wird -->
-        <button type="button" class="btn-gps" onclick="getGPSLocation()" title="Mein Standort">📍</button>
+        <button type="button" class="btn-gps" onclick="getGPSLocation()" title="Mein Standort" aria-label="Aktuellen Standort als Startadresse verwenden">📍</button>
       </div>
     </div>
     
     <div class="form-group">
       <label for="ziel">Zieladresse:</label>
-      <input type="text" id="ziel" placeholder="Wo möchten Sie hin?" autocomplete="off" required>
+      <input type="text" id="ziel" placeholder="Wo möchten Sie hin?" autocomplete="street-address" aria-autocomplete="list" required>
     </div>
     
     <div class="form-group">
@@ -436,6 +436,7 @@
         const list = document.createElement("div");
         list.id = this.id + "autocomplete-list";
         list.className = "autocomplete-items";
+        list.setAttribute("role", "listbox");
         this.parentNode.appendChild(list);
         try {
           const res = await fetchWithTimeout(`https://api.tomtom.com/search/2/search/${encodeURIComponent(val)}.json?key=${tomtomApiKey}&countrySet=DE&limit=5`);
